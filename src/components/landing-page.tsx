@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Sparkles,
   Calendar,
@@ -15,10 +15,12 @@ import {
 } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { ChangelogModal } from "./changelog-modal";
+import { buildJoinCallbackUrl } from "@/lib/invite";
 
 interface LandingPageProps {
   onExploreDemo: () => void;
   onJoinCodeSubmit?: (code: string) => void;
+  pendingJoinCode?: string;
   onLaunchComet?: (options: {
     name: string;
     creatorName: string;
@@ -29,14 +31,27 @@ interface LandingPageProps {
 export function LandingPage({
   onExploreDemo,
   onJoinCodeSubmit,
+  pendingJoinCode = "",
   onLaunchComet,
 }: LandingPageProps) {
-  const [quickJoinCode, setQuickJoinCode] = useState("");
+  const [quickJoinCode, setQuickJoinCode] = useState(pendingJoinCode);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const [cometName, setCometName] = useState("");
   const [cometCreator, setCometCreator] = useState("");
   const [cometTtlDays, setCometTtlDays] = useState<number>(150);
   const [isLaunchingComet, setIsLaunchingComet] = useState(false);
+
+  useEffect(() => {
+    if (pendingJoinCode) {
+      setQuickJoinCode(pendingJoinCode);
+    }
+  }, [pendingJoinCode]);
+
+  const googleSignInCallbackUrl = buildJoinCallbackUrl(pendingJoinCode);
+
+  const handleGoogleSignIn = () => {
+    signIn("google", { callbackUrl: googleSignInCallbackUrl });
+  };
 
   const handleQuickJoin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,7 +126,7 @@ export function LandingPage({
           </button>
 
           <button
-            onClick={() => signIn("google")}
+            onClick={handleGoogleSignIn}
             className="flex items-center gap-2 px-4 sm:px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-xs font-bold text-white shadow-lg shadow-purple-500/25 transition min-h-[44px]"
           >
             <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -127,6 +142,39 @@ export function LandingPage({
 
       {/* Hero Section */}
       <main className="flex-1 flex flex-col items-center justify-center text-center px-4 sm:px-6 pt-10 pb-16 relative z-10 max-w-5xl mx-auto">
+        {/* Pending Galaxy Invite Banner (when opened via /?join=GLX-...) */}
+        {pendingJoinCode && (
+          <div className="mb-6 w-full max-w-2xl rounded-2xl bg-gradient-to-r from-purple-950/90 via-indigo-950/90 to-purple-950/90 border border-purple-400/50 p-4 sm:p-5 text-left shadow-xl shadow-purple-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-purple-600/30 text-starlight shrink-0">
+                <Globe2 className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-purple-300">
+                  Galaxy Invite Ready
+                </p>
+                <h2 className="text-base sm:text-lg font-black text-white leading-snug">
+                  Join with code{" "}
+                  <span className="font-mono text-starlight">
+                    {pendingJoinCode}
+                  </span>
+                </h2>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Sign in with Google to connect your account—your invite code will be prefilled automatically.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/30 transition shrink-0 min-h-[48px]"
+            >
+              <span>Sign in to Join</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs font-bold mb-6 backdrop-blur-sm">
           <Sparkles className="w-3.5 h-3.5 text-starlight" />
           <span>For Households, Friends &amp; Quick Group Plans</span>
@@ -143,7 +191,7 @@ export function LandingPage({
         {/* Primary CTA Buttons */}
         <div className="mt-8 flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
           <button
-            onClick={() => signIn("google")}
+            onClick={handleGoogleSignIn}
             className="w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-extrabold text-base shadow-xl shadow-purple-500/30 transition transform hover:scale-[1.02] min-h-[52px]"
           >
             <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">

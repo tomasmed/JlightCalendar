@@ -25,6 +25,7 @@ import { KioskDisplayModal } from "@/components/kiosk-display-modal";
 import { LandingPage } from "@/components/landing-page";
 import { CalendarEventData } from "@/components/event-modal";
 import { useKioskDisplayController } from "@/lib/kiosk-display";
+import { parseJoinIntentFromSearch } from "@/lib/invite";
 import { useSession, signIn } from "next-auth/react";
 import { Sparkles, ArrowRight, Download, Copy, Check, Globe2 } from "lucide-react";
 
@@ -82,17 +83,16 @@ export default function HomePage() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const searchParams = new URLSearchParams(window.location.search);
-      const joinParam = searchParams.get("join");
-      const cometParam = searchParams.get("comet");
+      const { cometCode, galaxyJoinCode } = parseJoinIntentFromSearch(
+        window.location.search
+      );
       const demoParam = searchParams.get("demo");
       const claimBotParam = searchParams.get("claimBot");
 
-      if (cometParam) {
-        setActiveCometParam(cometParam.trim());
-      } else if (joinParam && joinParam.trim().toUpperCase().startsWith("CMT")) {
-        setActiveCometParam(joinParam.trim().toUpperCase());
-      } else if (joinParam) {
-        setPendingJoinCode(joinParam.toUpperCase());
+      if (cometCode) {
+        setActiveCometParam(cometCode);
+      } else if (galaxyJoinCode) {
+        setPendingJoinCode(galaxyJoinCode);
         setIsJoinGalaxyModalOpen(true);
       }
       if (demoParam === "true") {
@@ -466,6 +466,7 @@ export default function HomePage() {
       <LandingPage
         onExploreDemo={() => setIsDemoMode(true)}
         onLaunchComet={handleLaunchComet}
+        pendingJoinCode={pendingJoinCode}
         onJoinCodeSubmit={(code) => {
           const upper = code.trim().toUpperCase();
           if (upper.startsWith("CMT")) {
@@ -478,6 +479,13 @@ export default function HomePage() {
             }
             setActiveCometParam(upper);
           } else {
+            if (typeof window !== "undefined") {
+              window.history.replaceState(
+                {},
+                "",
+                `/?join=${encodeURIComponent(upper)}`
+              );
+            }
             setPendingJoinCode(upper);
             setIsJoinGalaxyModalOpen(true);
           }
@@ -562,9 +570,15 @@ export default function HomePage() {
         onClose={() => {
           setIsJoinGalaxyModalOpen(false);
           setPendingJoinCode("");
+          if (typeof window !== "undefined" && window.location.search.includes("join=")) {
+            window.history.replaceState({}, "", "/");
+          }
         }}
         initialCode={pendingJoinCode}
         onGalaxyJoined={async (newGalaxyId) => {
+          if (typeof window !== "undefined" && window.location.search.includes("join=")) {
+            window.history.replaceState({}, "", "/");
+          }
           await fetchGalaxies();
           setActiveGalaxyId(newGalaxyId);
         }}

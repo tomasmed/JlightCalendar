@@ -27,6 +27,7 @@ import {
   ExternalLink,
   Copy,
   Check,
+  Link2,
   UserPlus,
   Info,
   Palette,
@@ -47,6 +48,7 @@ import {
   useActiveTheme,
 } from "@/lib/theme";
 import { useFullscreen } from "@/lib/fullscreen";
+import { buildGalaxyInviteUrl } from "@/lib/invite";
 
 export type AccessMode = "admin" | "standard" | "kid";
 export type ActiveTab = "calendar" | "chores" | "meals" | "lists" | "photos";
@@ -125,6 +127,7 @@ export function KioskHeader({
   const [showThemeMenu, setShowThemeMenu] = useState(false);
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedInviteLink, setCopiedInviteLink] = useState(false);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const currentTheme = useActiveTheme();
   const activeThemeOption = getThemeOption(currentTheme);
@@ -306,6 +309,19 @@ export function KioskHeader({
       navigator.clipboard.writeText(activeGalaxy.joinCode);
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 2000);
+    }
+  };
+
+  const handleCopyInviteLink = () => {
+    if (activeGalaxy?.joinCode && typeof window !== "undefined") {
+      const inviteUrl = buildGalaxyInviteUrl(
+        window.location.origin,
+        activeGalaxy.joinCode,
+        activeGalaxy.isEphemeral
+      );
+      navigator.clipboard.writeText(inviteUrl);
+      setCopiedInviteLink(true);
+      setTimeout(() => setCopiedInviteLink(false), 2000);
     }
   };
 
@@ -515,31 +531,73 @@ export function KioskHeader({
 
               {/* Active Galaxy Join Code Banner */}
               {activeGalaxy.joinCode && (
-                <div className="my-2 p-2.5 rounded-xl bg-cosmos-surface border border-cosmos-border flex items-center justify-between">
-                  <div>
-                    <span className="text-[9px] font-black uppercase tracking-wider text-cosmos-muted block">
-                      Galaxy Join Code
-                    </span>
-                    <span className="font-mono text-xs font-black text-starlight tracking-wider">
-                      {activeGalaxy.joinCode}
-                    </span>
+                <div className="my-2 p-2.5 rounded-xl bg-cosmos-surface border border-cosmos-border space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[9px] font-black uppercase tracking-wider text-cosmos-muted block">
+                        Galaxy Join Code
+                      </span>
+                      <span className="font-mono text-xs font-black text-starlight tracking-wider">
+                        {activeGalaxy.joinCode}
+                      </span>
+                    </div>
+                    <button
+                      onClick={handleCopyJoinCode}
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cosmos-card hover:bg-cosmos-cardHover text-starlight text-[10px] font-bold border border-cosmos-border transition min-h-[36px]"
+                    >
+                      {copiedCode ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-400" />
+                          <span className="text-emerald-400">Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
                   </div>
-                  <button
-                    onClick={handleCopyJoinCode}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cosmos-card hover:bg-cosmos-cardHover text-starlight text-[10px] font-bold border border-cosmos-border transition"
-                  >
-                    {copiedCode ? (
-                      <>
-                        <Check className="w-3 h-3 text-emerald-400" />
-                        <span className="text-emerald-400">Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3 h-3" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
+
+                  {/* Shareable Invite Link Row */}
+                  <div className="pt-2 border-t border-cosmos-border/60">
+                    <button
+                      type="button"
+                      onClick={handleCopyInviteLink}
+                      className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-cosmos-card hover:bg-cosmos-cardHover text-left border border-cosmos-border transition min-h-[44px]"
+                      title="Copy a direct invite link with this join code prefilled"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {copiedInviteLink ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        ) : (
+                          <Link2 className="w-3.5 h-3.5 text-starlight shrink-0" />
+                        )}
+                        <div className="min-w-0">
+                          <span
+                            className={`text-[11px] font-bold block leading-tight ${
+                              copiedInviteLink
+                                ? "text-emerald-400"
+                                : "text-cosmos-text"
+                            }`}
+                          >
+                            {copiedInviteLink
+                              ? "Invite Link Copied!"
+                              : "Copy Invite Link"}
+                          </span>
+                          <span className="font-mono text-[10px] text-cosmos-muted truncate block">
+                            {activeGalaxy.isEphemeral ||
+                            activeGalaxy.joinCode.toUpperCase().startsWith("CMT")
+                              ? `/?comet=${activeGalaxy.joinCode}`
+                              : `/?join=${activeGalaxy.joinCode}`}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-bold text-starlight shrink-0">
+                        {copiedInviteLink ? "Ready" : "Share"}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               )}
 

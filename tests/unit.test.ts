@@ -83,6 +83,11 @@ import {
   toggleFullscreen,
   FullscreenDocumentLike,
 } from "./../src/lib/fullscreen";
+import {
+  buildGalaxyInviteUrl,
+  buildJoinCallbackUrl,
+  parseJoinIntentFromSearch,
+} from "./../src/lib/invite";
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -1776,6 +1781,77 @@ assert(
   assert(
     clampedHigh.idlePhotoMinutes === 30 && clampedLow.idlePhotoMinutes === 1,
     "normalizeKioskDisplaySettings clamps idlePhotoMinutes to [1, 30]"
+  );
+
+  // =========================================================================
+  // Galaxy & Comet Invite Link Helpers
+  // =========================================================================
+  console.log("\nRunning Galaxy & Comet Invite Link unit tests...");
+
+  assert(
+    buildGalaxyInviteUrl("https://jlight.example.com", "glx-8k9a-2m4n") ===
+      "https://jlight.example.com/?join=GLX-8K9A-2M4N",
+    "buildGalaxyInviteUrl formats permanent galaxy invite link with uppercase join param"
+  );
+
+  assert(
+    buildGalaxyInviteUrl("https://jlight.example.com/", "  GLX-HOME  ", false) ===
+      "https://jlight.example.com/?join=GLX-HOME",
+    "buildGalaxyInviteUrl strips trailing origin slash and trims whitespace"
+  );
+
+  assert(
+    buildGalaxyInviteUrl("https://jlight.example.com", "cmt-4k8a-9z1p") ===
+      "https://jlight.example.com/?comet=CMT-4K8A-9Z1P",
+    "buildGalaxyInviteUrl routes CMT codes to ?comet= parameter"
+  );
+
+  assert(
+    buildGalaxyInviteUrl("https://jlight.example.com", "TRIP-2026", true) ===
+      "https://jlight.example.com/?comet=TRIP-2026",
+    "buildGalaxyInviteUrl routes ephemeral galaxies to ?comet= parameter"
+  );
+
+  assert(
+    buildGalaxyInviteUrl("https://jlight.example.com/", "   ") ===
+      "https://jlight.example.com",
+    "buildGalaxyInviteUrl returns clean origin when join code is blank"
+  );
+
+  assert(
+    buildJoinCallbackUrl("glx-8k9a-2m4n") === "/?join=GLX-8K9A-2M4N" &&
+      buildJoinCallbackUrl("cmt-1234") === "/?comet=CMT-1234" &&
+      buildJoinCallbackUrl("") === "/" &&
+      buildJoinCallbackUrl(null) === "/",
+    "buildJoinCallbackUrl preserves permanent and comet codes across OAuth sign-in"
+  );
+
+  const parsedPermanent = parseJoinIntentFromSearch("?join=glx-8k9a-2m4n");
+  assert(
+    parsedPermanent.galaxyJoinCode === "GLX-8K9A-2M4N" &&
+      parsedPermanent.cometCode === undefined,
+    "parseJoinIntentFromSearch extracts permanent galaxy join code"
+  );
+
+  const parsedCometViaJoin = parseJoinIntentFromSearch("?join=cmt-4k8a");
+  assert(
+    parsedCometViaJoin.cometCode === "CMT-4K8A" &&
+      parsedCometViaJoin.galaxyJoinCode === undefined,
+    "parseJoinIntentFromSearch routes ?join=CMT-... to cometCode"
+  );
+
+  const parsedCometParam = parseJoinIntentFromSearch("?comet=weekend-trip");
+  assert(
+    parsedCometParam.cometCode === "weekend-trip" &&
+      parsedCometParam.galaxyJoinCode === undefined,
+    "parseJoinIntentFromSearch preserves ?comet= slug/code"
+  );
+
+  const parsedEmpty = parseJoinIntentFromSearch("?demo=true");
+  assert(
+    parsedEmpty.cometCode === undefined &&
+      parsedEmpty.galaxyJoinCode === undefined,
+    "parseJoinIntentFromSearch returns empty intent when neither param is present"
   );
 
   console.log("\n✨ All unit and static guard tests passed successfully!");
