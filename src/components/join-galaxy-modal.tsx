@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { X, Sparkles, Globe2, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
 
 interface JoinGalaxyModalProps {
@@ -20,6 +20,14 @@ export function JoinGalaxyModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setCode(initialCode ? initialCode.trim().toUpperCase() : "");
+      setError(null);
+      setSuccessMessage(null);
+    }
+  }, [isOpen, initialCode]);
 
   if (!isOpen) return null;
 
