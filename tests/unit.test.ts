@@ -500,6 +500,17 @@ assert(
     TRANSLATIONS.en["theme.closeThemeStudio"] === "Close Theme Studio",
   "KioskHeader theme picker modal provides accessible close button"
 );
+assert(
+  kioskHeaderSource.includes('data-testid="galaxy-account-switcher"') &&
+    kioskHeaderSource.includes('data-testid="galaxy-account-section"') &&
+    !kioskHeaderSource.includes("showUserMenu"),
+  "KioskHeader consolidates Google Login / User Profile into the Galaxy & Account Hub dropdown to prevent mobile and desktop header clipping"
+);
+assert(
+  kioskHeaderSource.includes('data-testid="galaxy-picker-backdrop"') &&
+    kioskHeaderSource.includes('data-testid="locale-picker-backdrop"'),
+  "KioskHeader renders mobile-safe centered modal backdrops for both Galaxy Hub and Language Switcher to prevent viewport clipping"
+);
 
 console.log("\n====================================================");
 console.log("🧪 7. Testing Mobile Redesign (Split Month Agenda, FABs, Unified Chores Strip)");

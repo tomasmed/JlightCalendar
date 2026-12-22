@@ -92,13 +92,13 @@ export function LandingPage({
       <div className="fixed bottom-[-10%] right-[-10%] w-[600px] h-[500px] bg-cyan-600/10 rounded-full blur-[140px] pointer-events-none" />
 
       {/* Top Navbar */}
-      <header className="w-full max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-2 relative z-20">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-500/30 shrink-0">
-            <Sparkles className="w-5 h-5" />
+      <header className="w-full max-w-7xl mx-auto px-3 sm:px-6 h-20 flex items-center justify-between gap-2 relative z-20">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="p-2 sm:p-2.5 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-500/30 shrink-0">
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div className="min-w-0">
-            <span className="text-lg sm:text-xl font-black tracking-tight text-white block leading-tight truncate">
+            <span className="text-base sm:text-xl font-black tracking-tight text-white block leading-tight truncate">
               Jlight<span className="text-starlight">Calendar</span>
             </span>
             <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 hidden sm:block truncate">
@@ -108,12 +108,26 @@ export function LandingPage({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {/* Language Switcher Pill (EN / ES) */}
+          {/* Mobile Compact 1-Tap Language Toggle (<640px) */}
+          <button
+            type="button"
+            data-testid="locale-switcher-mobile"
+            onClick={() => setLocale(locale === "en" ? "es" : "en")}
+            aria-label={t("common.switchLanguage")}
+            title={t("common.switchLanguage")}
+            className="sm:hidden min-w-[48px] min-h-[48px] px-2.5 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-xs font-mono font-extrabold text-cosmos-text flex items-center justify-center gap-1 transition cursor-pointer"
+          >
+            <span className="text-starlight text-[11px] font-bold">
+              {locale === "en" ? "EN" : "ES"}
+            </span>
+          </button>
+
+          {/* Desktop/Tablet Segmented Language Switcher Pill (>=640px) */}
           <div
             data-testid="locale-switcher"
             role="group"
             aria-label={t("common.switchLanguage")}
-            className="flex items-center p-0.5 rounded-xl bg-cosmos-surface border border-cosmos-border"
+            className="hidden sm:flex items-center p-0.5 rounded-xl bg-cosmos-surface border border-cosmos-border"
           >
             {LOCALE_OPTIONS.map((opt) => {
               const isSelected = locale === opt.id;
@@ -125,7 +139,7 @@ export function LandingPage({
                   onClick={() => setLocale(opt.id)}
                   aria-pressed={isSelected}
                   title={opt.nativeName}
-                  className={`min-w-[44px] min-h-[44px] sm:min-w-[48px] sm:min-h-[44px] px-2.5 rounded-lg text-xs font-extrabold transition flex items-center justify-center cursor-pointer ${
+                  className={`min-w-[48px] min-h-[44px] px-2.5 rounded-lg text-xs font-extrabold transition flex items-center justify-center cursor-pointer ${
                     isSelected
                       ? "theme-focus-pill"
                       : "text-slate-400 hover:text-white"
@@ -141,10 +155,10 @@ export function LandingPage({
           <button
             onClick={() => setIsChangelogOpen(true)}
             aria-label={t("landing.whatsNewAria")}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-xs font-bold text-slate-300 hover:text-white transition min-h-[48px]"
+            className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-xs font-bold text-slate-300 hover:text-white transition min-w-[48px] min-h-[48px]"
             title={t("landing.whatsNewTooltip")}
           >
-            <Info className="w-4 h-4 text-starlight" />
+            <Info className="w-4 h-4 text-starlight shrink-0" />
             <span className="hidden md:inline">{t("landing.whatsNew")}</span>
           </button>
 
@@ -158,7 +172,7 @@ export function LandingPage({
 
           <button
             onClick={handleGoogleSignIn}
-            className="flex items-center gap-2 px-3.5 sm:px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-xs font-bold text-white shadow-lg shadow-purple-500/25 transition min-h-[48px]"
+            className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-xs font-bold text-white shadow-lg shadow-purple-500/25 transition min-h-[48px]"
           >
             <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -166,8 +180,8 @@ export function LandingPage({
               <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
               <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
             </svg>
-            <span className="hidden xs:inline sm:inline">{t("landing.signInWithGoogle")}</span>
-            <span className="sm:hidden">{t("common.signIn")}</span>
+            <span className="hidden sm:inline">{t("landing.signInWithGoogle")}</span>
+            <span className="sm:hidden">{t("header.loginShort")}</span>
           </button>
         </div>
       </header>

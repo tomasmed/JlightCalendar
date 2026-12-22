@@ -135,7 +135,6 @@ export function KioskHeader({
   const [time, setTime] = useState("");
   const [date, setDate] = useState("");
   const [showGalaxyMenu, setShowGalaxyMenu] = useState(false);
-  const [showUserMenu, setShowUserMenu] = useState(false);
   const [showThemeMenu, setShowThemeMenu] = useState(false);
   const [showLocaleMenu, setShowLocaleMenu] = useState(false);
   const [weather, setWeather] = useState<WeatherData | null>(null);
@@ -152,16 +151,17 @@ export function KioskHeader({
   } = useFullscreen();
 
   useEffect(() => {
-    if (!showThemeMenu && !showLocaleMenu) return;
+    if (!showGalaxyMenu && !showThemeMenu && !showLocaleMenu) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        setShowGalaxyMenu(false);
         setShowThemeMenu(false);
         setShowLocaleMenu(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showThemeMenu, showLocaleMenu]);
+  }, [showGalaxyMenu, showThemeMenu, showLocaleMenu]);
 
   const handleSelectTheme = (nextTheme: AppTheme) => {
     applyTheme(nextTheme);
@@ -472,16 +472,349 @@ export function KioskHeader({
     </>
   );
 
+  const renderGalaxyMenuContent = () => (
+    <>
+      <div className="px-2.5 pb-2 border-b border-cosmos-border/60 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <span className="text-[10px] font-extrabold text-cosmos-muted uppercase tracking-wider block">
+            {t("header.yourGalaxies")}
+          </span>
+          <span className="text-[10px] text-starlight font-bold block">
+            {t("header.connectedCount", { count: galaxies.length })}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowGalaxyMenu(false)}
+          aria-label={t("common.close")}
+          className="md:hidden p-1.5 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/70 transition flex items-center justify-center"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Consolidated Account / Google OAuth Section */}
+      <div
+        data-testid="galaxy-account-section"
+        className="my-2 p-2.5 rounded-xl bg-cosmos-surface border border-cosmos-border"
+      >
+        {user ? (
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {user.image ? (
+                <img
+                  src={user.image}
+                  alt={user.name || t("header.userFallback")}
+                  className="w-8 h-8 rounded-full border border-cosmos-borderLight shrink-0"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-cosmos-card border border-cosmos-borderLight flex items-center justify-center text-xs font-bold text-starlight shrink-0">
+                  {user.name?.[0]?.toUpperCase() || "U"}
+                </div>
+              )}
+              <div className="min-w-0">
+                <span className="text-xs font-bold text-cosmos-text block truncate">
+                  {user.name || t("header.userFallback")}
+                </span>
+                <span className="text-[10px] text-cosmos-muted block truncate">
+                  {user.email}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setShowGalaxyMenu(false);
+                signOut();
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-bold text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 transition shrink-0 cursor-pointer min-h-[44px]"
+              title={t("common.signOut")}
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              <span>{t("common.signOut")}</span>
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setShowGalaxyMenu(false);
+              signIn("google");
+            }}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-cosmos-card hover:bg-cosmos-cardHover border border-starlight/40 text-xs font-bold text-cosmos-text transition min-h-[48px] cursor-pointer"
+            title={t("header.signInGoogleOAuth")}
+          >
+            <LogIn className="w-4 h-4 text-starlight shrink-0" />
+            <span>{t("header.googleLogin")}</span>
+          </button>
+        )}
+      </div>
+
+      {/* Active Galaxy Join Code Banner */}
+      {activeGalaxy.joinCode && (
+        <div className="my-2 p-2.5 rounded-xl bg-cosmos-surface border border-cosmos-border space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <span className="text-[9px] font-black uppercase tracking-wider text-cosmos-muted block">
+                {t("header.galaxyJoinCode")}
+              </span>
+              <span className="font-mono text-xs font-black text-starlight tracking-wider">
+                {activeGalaxy.joinCode}
+              </span>
+            </div>
+            <button
+              onClick={handleCopyJoinCode}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cosmos-card hover:bg-cosmos-cardHover text-starlight text-[10px] font-bold border border-cosmos-border transition min-h-[44px]"
+            >
+              {copiedCode ? (
+                <>
+                  <Check className="w-3 h-3 text-emerald-400" />
+                  <span className="text-emerald-400">{t("common.copied")}</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3 h-3" />
+                  <span>{t("common.copy")}</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Shareable Invite Link Row */}
+          <div className="pt-2 border-t border-cosmos-border/60">
+            <button
+              type="button"
+              onClick={handleCopyInviteLink}
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-cosmos-card hover:bg-cosmos-cardHover text-left border border-cosmos-border transition min-h-[44px]"
+              title={t("header.copyInviteLinkTooltip")}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {copiedInviteLink ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                ) : (
+                  <Link2 className="w-3.5 h-3.5 text-starlight shrink-0" />
+                )}
+                <div className="min-w-0">
+                  <span
+                    className={`text-[11px] font-bold block leading-tight ${
+                      copiedInviteLink ? "text-emerald-400" : "text-cosmos-text"
+                    }`}
+                  >
+                    {copiedInviteLink
+                      ? t("header.inviteLinkCopied")
+                      : t("header.copyInviteLink")}
+                  </span>
+                  <span className="font-mono text-[10px] text-cosmos-muted truncate block">
+                    {activeGalaxy.isEphemeral ||
+                    activeGalaxy.joinCode.toUpperCase().startsWith("CMT")
+                      ? `/?comet=${activeGalaxy.joinCode}`
+                      : `/?join=${activeGalaxy.joinCode}`}
+                  </span>
+                </div>
+              </div>
+              <span className="text-[10px] font-bold text-starlight shrink-0">
+                {copiedInviteLink ? t("common.ready") : t("common.share")}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Galaxy List */}
+      <div className="py-1 max-h-48 overflow-y-auto space-y-1">
+        {galaxies.map((g) => {
+          const isSelected = g.id === activeGalaxy.id;
+          return (
+            <button
+              key={g.id}
+              onClick={() => {
+                onSelectGalaxy?.(g.id);
+                setShowGalaxyMenu(false);
+              }}
+              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between transition min-h-[48px] ${
+                isSelected
+                  ? "bg-cosmos-surface text-cosmos-text border border-cosmos-borderLight shadow-sm"
+                  : "text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60"
+              }`}
+            >
+              <div className="flex items-center gap-2.5 truncate">
+                <Globe2 className="w-4 h-4 text-starlight flex-shrink-0" />
+                <div className="truncate">
+                  <span className="block truncate font-bold text-cosmos-text">
+                    {g.name}
+                  </span>
+                  <span className="text-[10px] text-cosmos-muted font-normal">
+                    {g.members
+                      ? t("header.inhabitantsCount", { count: g.members.length })
+                      : t("header.activeOrbit")}
+                  </span>
+                </div>
+              </div>
+              {isSelected && (
+                <Sparkles className="w-3.5 h-3.5 text-starlight flex-shrink-0 ml-2" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Action Buttons in Dropdown */}
+      <div className="pt-2 mt-1 border-t border-cosmos-border/60 space-y-1">
+        {onOpenJoinGalaxyModal && (
+          <button
+            onClick={() => {
+              setShowGalaxyMenu(false);
+              onOpenJoinGalaxyModal();
+            }}
+            className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-starlight hover:bg-cosmos-surface flex items-center gap-2 transition min-h-[48px]"
+          >
+            <UserPlus className="w-3.5 h-3.5 text-starlight shrink-0" />
+            <span>{t("header.joinGalaxyWithCode")}</span>
+          </button>
+        )}
+
+        {accessMode !== "kid" && onOpenInhabitantsModal && (
+          <button
+            onClick={() => {
+              setShowGalaxyMenu(false);
+              onOpenInhabitantsModal();
+            }}
+            className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface flex items-center gap-2 transition min-h-[48px]"
+          >
+            <Users className="w-3.5 h-3.5 text-starlight shrink-0" />
+            <span>{t("header.peopleAndGroupColors")}</span>
+          </button>
+        )}
+
+        {accessMode !== "kid" && onOpenAgentWallModal && (
+          <button
+            onClick={() => {
+              setShowGalaxyMenu(false);
+              onOpenAgentWallModal();
+            }}
+            className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface flex items-center gap-2 transition min-h-[48px]"
+          >
+            <Bot className="w-3.5 h-3.5 text-starlight-tension shrink-0" />
+            <span>{t("header.manageAgentsBotWall")}</span>
+          </button>
+        )}
+
+        {(!!user || accessMode === "admin") &&
+          accessMode !== "kid" &&
+          onOpenCreateGalaxyModal && (
+            <button
+              onClick={() => {
+                setShowGalaxyMenu(false);
+                onOpenCreateGalaxyModal();
+              }}
+              className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-starlight hover:bg-cosmos-surface flex items-center gap-2 transition cursor-pointer min-h-[48px]"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span>{t("header.orbitNewGalaxy")}</span>
+            </button>
+          )}
+
+        {/* Mobile Calendar Portability Actions (.ics Export / Import) */}
+        {(onOpenExportModal || onOpenImportModal) && (
+          <div className="md:hidden pt-1.5 mt-1 border-t border-cosmos-border/60 grid grid-cols-2 gap-1.5">
+            {onOpenExportModal && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowGalaxyMenu(false);
+                  onOpenExportModal();
+                }}
+                className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-xs font-bold text-cosmos-text transition min-h-[48px]"
+              >
+                <Download className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <span className="truncate">{t("header.exportLabel")}</span>
+              </button>
+            )}
+            {onOpenImportModal && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowGalaxyMenu(false);
+                  onOpenImportModal();
+                }}
+                className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-xs font-bold text-cosmos-text transition min-h-[48px]"
+              >
+                <Upload className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="truncate">{t("header.importLabel")}</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </>
+  );
+
+  const renderLocaleMenuContent = () => (
+    <>
+      <div className="px-2.5 pb-2 border-b border-cosmos-border/60 mb-1.5 flex items-center justify-between gap-2">
+        <div>
+          <span className="text-xs font-black uppercase tracking-wider text-cosmos-text block">
+            {t("header.languageMenuTitle")}
+          </span>
+          <span className="text-[10px] text-cosmos-muted block">
+            {t("header.languageMenuSubtitle")}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowLocaleMenu(false)}
+          aria-label={t("common.close")}
+          className="md:hidden p-1.5 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/70 transition flex items-center justify-center"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+      <div className="space-y-1.5">
+        {LOCALE_OPTIONS.map((opt) => {
+          const isSelected = locale === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              data-testid={`locale-option-${opt.id}`}
+              onClick={() => handleSelectLocale(opt.id)}
+              className={`w-full min-h-[48px] px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
+                isSelected
+                  ? "bg-cosmos-surface text-cosmos-text border border-starlight/60 shadow-sm"
+                  : "text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 border border-transparent"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <span role="img" aria-hidden="true">
+                  {opt.flag}
+                </span>
+                <span>{opt.nativeName}</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="text-[10px] font-mono text-cosmos-muted">
+                  {opt.shortLabel}
+                </span>
+                {isSelected && (
+                  <Check className="w-3.5 h-3.5 text-starlight shrink-0" />
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+
   return (
     <header
       data-testid="kiosk-header"
-      className="h-auto md:h-20 border-b border-cosmos-border px-2.5 sm:px-4 md:px-4 lg:px-6 py-1.5 md:py-0 flex flex-col md:flex-row md:items-center md:justify-between gap-1.5 md:gap-0 select-none relative z-40 max-w-full"
+      className="h-auto md:h-20 border-b border-cosmos-border px-2.5 sm:px-4 md:px-4 lg:px-5 py-1.5 md:py-0 flex flex-col md:flex-row md:items-center md:justify-between gap-1.5 md:gap-2 select-none relative z-40 max-w-full"
     >
       <div className="absolute inset-0 bg-cosmos-deep/95 backdrop-blur-xl pointer-events-none -z-10" />
-      {/* ROW 1 (Mobile) / LEFT (Desktop): Clock, Ambient Weather & Calendar Galaxy Switcher */}
+      {/* ROW 1 (Mobile) / LEFT (Desktop): Clock, Ambient Weather & Consolidated Galaxy + Account Switcher */}
       <div
         data-testid="kiosk-header-row-1"
-        className="w-full md:w-auto flex items-center justify-between md:justify-start gap-2 sm:gap-3.5 shrink-0"
+        className="w-full md:w-auto flex items-center justify-between md:justify-start gap-2 sm:gap-3 min-w-0 shrink-0"
       >
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {/* Time & Date (Hidden on <640px phones where the OS status bar clock is already visible) */}
@@ -501,35 +834,54 @@ export function KioskHeader({
           <button
             onClick={openWeatherCom}
             title={t("header.weatherTooltip")}
-            className="flex md:hidden lg:flex items-center gap-1.5 px-2 py-1 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition group cursor-pointer min-h-[38px] md:min-h-[44px] min-w-0 shrink-0"
+            className="flex md:hidden xl:flex items-center gap-1.5 px-1.5 sm:px-2 py-1 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition group cursor-pointer min-h-[44px] min-w-0"
           >
             {renderWeatherIcon()}
-            <span className="font-bold text-cosmos-text text-xs tabular-nums">
+            <span className="font-bold text-cosmos-text text-xs tabular-nums shrink-0">
               {weather ? `${weather.temp}°F` : "72°F"}
             </span>
-            <span className="text-[10px] text-cosmos-muted sm:inline">
+            <span className="text-[10px] text-cosmos-muted truncate max-w-[92px] sm:max-w-[140px] md:hidden 2xl:inline">
               {weather ? t(weather.conditionKey) : t("weather.clear")}
             </span>
-            <ExternalLink className="w-3 h-3 text-cosmos-muted/70 group-hover:text-starlight transition hidden sm:inline" />
+            <ExternalLink className="w-3 h-3 text-cosmos-muted/70 group-hover:text-starlight transition hidden 2xl:inline shrink-0" />
           </button>
         </div>
 
-        {/* Galaxy Switcher Dropdown (Primary Interactive Selector — keeps tactile container) */}
+        {/* Consolidated Galaxy & Account Switcher Dropdown (Primary Interactive Selector) */}
         <div className="relative shrink-0">
           <button
+            type="button"
+            data-testid="galaxy-account-switcher"
             onClick={() => {
               setShowGalaxyMenu(!showGalaxyMenu);
               setShowThemeMenu(false);
-              setShowUserMenu(false);
               setShowLocaleMenu(false);
             }}
-            className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-cosmos-surface border border-cosmos-border hover:border-cosmos-borderLight transition font-bold text-xs text-cosmos-text min-h-[44px]"
-            title={t("header.switchGalaxyTooltip")}
+            className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-cosmos-surface border border-cosmos-border hover:border-cosmos-borderLight transition font-bold text-xs text-cosmos-text min-h-[48px] cursor-pointer"
+            title={
+              user
+                ? `${activeGalaxy.name} · ${t("header.loggedInAs", {
+                    name: user.name || user.email || t("header.userFallback"),
+                  })}`
+                : t("header.switchGalaxyTooltip")
+            }
           >
-            <div className="p-1 rounded-lg bg-cosmos-card text-starlight shrink-0">
-              <Sparkles className="w-3.5 h-3.5" />
-            </div>
-            <div className="flex flex-col text-left max-w-[130px] sm:max-w-[160px] md:max-w-[140px] truncate">
+            {user?.image ? (
+              <img
+                src={user.image}
+                alt={user.name || t("header.userFallback")}
+                className="w-6 h-6 rounded-full border border-starlight/60 shrink-0"
+              />
+            ) : user ? (
+              <div className="w-6 h-6 rounded-full bg-cosmos-card border border-starlight/60 flex items-center justify-center text-[10px] font-bold text-starlight shrink-0">
+                {user.name?.[0]?.toUpperCase() || "U"}
+              </div>
+            ) : (
+              <div className="p-1 rounded-lg bg-cosmos-card text-starlight shrink-0">
+                <Sparkles className="w-3.5 h-3.5" />
+              </div>
+            )}
+            <div className="flex flex-col text-left max-w-[125px] sm:max-w-[165px] md:max-w-[135px] lg:max-w-[160px] truncate">
               <span className="text-[8px] font-black uppercase tracking-widest text-starlight leading-none">
                 {activeGalaxy.isEphemeral
                   ? t("header.cometBadge")
@@ -543,183 +895,30 @@ export function KioskHeader({
           </button>
 
           {showGalaxyMenu && (
-            <div className="absolute top-12 right-0 md:left-0 md:right-auto w-72 sm:w-80 bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95">
-              <div className="px-3 py-1.5 border-b border-cosmos-border/60 flex items-center justify-between">
-                <span className="text-[10px] font-extrabold text-cosmos-muted uppercase tracking-wider">
-                  {t("header.yourGalaxies")}
-                </span>
-                <span className="text-[10px] text-starlight font-bold">
-                  {t("header.connectedCount", { count: galaxies.length })}
-                </span>
-              </div>
-
-              {/* Active Galaxy Join Code Banner */}
-              {activeGalaxy.joinCode && (
-                <div className="my-2 p-2.5 rounded-xl bg-cosmos-surface border border-cosmos-border space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <span className="text-[9px] font-black uppercase tracking-wider text-cosmos-muted block">
-                        {t("header.galaxyJoinCode")}
-                      </span>
-                      <span className="font-mono text-xs font-black text-starlight tracking-wider">
-                        {activeGalaxy.joinCode}
-                      </span>
-                    </div>
-                    <button
-                      onClick={handleCopyJoinCode}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cosmos-card hover:bg-cosmos-cardHover text-starlight text-[10px] font-bold border border-cosmos-border transition min-h-[36px]"
-                    >
-                      {copiedCode ? (
-                        <>
-                          <Check className="w-3 h-3 text-emerald-400" />
-                          <span className="text-emerald-400">{t("common.copied")}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" />
-                          <span>{t("common.copy")}</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Shareable Invite Link Row */}
-                  <div className="pt-2 border-t border-cosmos-border/60">
-                    <button
-                      type="button"
-                      onClick={handleCopyInviteLink}
-                      className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-cosmos-card hover:bg-cosmos-cardHover text-left border border-cosmos-border transition min-h-[44px]"
-                      title={t("header.copyInviteLinkTooltip")}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {copiedInviteLink ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        ) : (
-                          <Link2 className="w-3.5 h-3.5 text-starlight shrink-0" />
-                        )}
-                        <div className="min-w-0">
-                          <span
-                            className={`text-[11px] font-bold block leading-tight ${
-                              copiedInviteLink
-                                ? "text-emerald-400"
-                                : "text-cosmos-text"
-                            }`}
-                          >
-                            {copiedInviteLink
-                              ? t("header.inviteLinkCopied")
-                              : t("header.copyInviteLink")}
-                          </span>
-                          <span className="font-mono text-[10px] text-cosmos-muted truncate block">
-                            {activeGalaxy.isEphemeral ||
-                            activeGalaxy.joinCode.toUpperCase().startsWith("CMT")
-                              ? `/?comet=${activeGalaxy.joinCode}`
-                              : `/?join=${activeGalaxy.joinCode}`}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="text-[10px] font-bold text-starlight shrink-0">
-                        {copiedInviteLink ? t("common.ready") : t("common.share")}
-                      </span>
-                    </button>
-                  </div>
+            <>
+              {/* Mobile Full-Screen Modal Overlay */}
+              <div
+                data-testid="galaxy-picker-backdrop"
+                className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 md:hidden flex flex-col items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in"
+                onClick={() => setShowGalaxyMenu(false)}
+              >
+                <div
+                  data-testid="galaxy-picker-menu"
+                  className="w-full max-w-sm my-auto bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-3 max-h-[85vh] overflow-y-auto animate-in zoom-in-95"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {renderGalaxyMenuContent()}
                 </div>
-              )}
-
-              {/* Galaxy List */}
-              <div className="py-1 max-h-52 overflow-y-auto space-y-1">
-                {galaxies.map((g) => {
-                  const isSelected = g.id === activeGalaxy.id;
-                  return (
-                    <button
-                      key={g.id}
-                      onClick={() => {
-                        onSelectGalaxy?.(g.id);
-                        setShowGalaxyMenu(false);
-                      }}
-                      className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between transition ${
-                        isSelected
-                          ? "bg-cosmos-surface text-cosmos-text border border-cosmos-borderLight shadow-sm"
-                          : "text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 truncate">
-                        <Globe2 className="w-4 h-4 text-starlight flex-shrink-0" />
-                        <div className="truncate">
-                          <span className="block truncate font-bold text-cosmos-text">
-                            {g.name}
-                          </span>
-                          <span className="text-[10px] text-cosmos-muted font-normal">
-                            {g.members
-                              ? t("header.inhabitantsCount", { count: g.members.length })
-                              : t("header.activeOrbit")}
-                          </span>
-                        </div>
-                      </div>
-                      {isSelected && (
-                        <Sparkles className="w-3.5 h-3.5 text-starlight flex-shrink-0 ml-2" />
-                      )}
-                    </button>
-                  );
-                })}
               </div>
 
-              {/* Action Buttons in Dropdown */}
-              <div className="pt-2 mt-1 border-t border-cosmos-border/60 space-y-1">
-                {onOpenJoinGalaxyModal && (
-                  <button
-                    onClick={() => {
-                      setShowGalaxyMenu(false);
-                      onOpenJoinGalaxyModal();
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-starlight hover:bg-cosmos-surface flex items-center gap-2 transition"
-                  >
-                    <UserPlus className="w-3.5 h-3.5 text-starlight" />
-                    <span>{t("header.joinGalaxyWithCode")}</span>
-                  </button>
-                )}
-
-                {accessMode !== "kid" && onOpenInhabitantsModal && (
-                  <button
-                    onClick={() => {
-                      setShowGalaxyMenu(false);
-                      onOpenInhabitantsModal();
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface flex items-center gap-2 transition"
-                  >
-                    <Users className="w-3.5 h-3.5 text-starlight" />
-                    <span>{t("header.peopleAndGroupColors")}</span>
-                  </button>
-                )}
-
-                {accessMode !== "kid" && onOpenAgentWallModal && (
-                  <button
-                    onClick={() => {
-                      setShowGalaxyMenu(false);
-                      onOpenAgentWallModal();
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface flex items-center gap-2 transition"
-                  >
-                    <Bot className="w-3.5 h-3.5 text-starlight-tension" />
-                    <span>{t("header.manageAgentsBotWall")}</span>
-                  </button>
-                )}
-
-                {(!!user || accessMode === "admin") &&
-                  accessMode !== "kid" &&
-                  onOpenCreateGalaxyModal && (
-                    <button
-                      onClick={() => {
-                        setShowGalaxyMenu(false);
-                        onOpenCreateGalaxyModal();
-                      }}
-                      className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-starlight hover:bg-cosmos-surface flex items-center gap-2 transition cursor-pointer min-h-[44px]"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>{t("header.orbitNewGalaxy")}</span>
-                    </button>
-                  )}
+              {/* Desktop Dropdown */}
+              <div
+                data-testid="galaxy-picker-menu"
+                className="hidden md:block absolute top-12 left-0 w-80 bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 max-h-[82vh] overflow-y-auto"
+              >
+                {renderGalaxyMenuContent()}
               </div>
-            </div>
+            </>
           )}
         </div>
       </div>
@@ -738,321 +937,211 @@ export function KioskHeader({
             <button
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs tracking-wide transition-all duration-150 min-h-[42px] ${
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-lg font-bold text-xs tracking-wide transition-all duration-150 min-h-[42px] ${
                 isActive
                   ? "theme-focus-pill font-extrabold"
                   : "text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/70"
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-4 h-4 shrink-0" />
               <span className="hidden lg:inline">{tab.label}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* ROW 2 (Mobile) / RIGHT (Desktop): Ambient Utilities, Theme Studio, Language, Profile */}
+      {/* ROW 2 (Mobile) / RIGHT (Desktop): Ambient Utilities, Language Switcher, Theme Studio */}
       <div
         data-testid="kiosk-header-row-2"
-        className="w-full md:w-auto flex items-center justify-between md:justify-end gap-1 sm:gap-2 pt-1.5 md:pt-0 border-t border-cosmos-border/50 md:border-t-0 shrink-0"
+        className="w-full md:w-auto flex items-center justify-between md:justify-end gap-2 md:gap-0.5 lg:gap-1 pt-1 md:pt-0 border-t border-cosmos-border/50 md:border-t-0 shrink-0"
       >
-        {/* Left group on Mobile Row 2: User Profile/Login */}
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 md:contents">
-          {/* User OAuth Profile or Sign In Button */}
-          <div className="order-2 md:order-1 shrink-0">
-            {user ? (
-              <div className="relative">
-                <button
-                  onClick={() => {
-                    setShowUserMenu(!showUserMenu);
-                    setShowGalaxyMenu(false);
-                    setShowThemeMenu(false);
-                    setShowLocaleMenu(false);
-                  }}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-cosmos-surface/70 transition min-h-[44px]"
-                  title={t("header.loggedInAs", {
-                    name: user.name || user.email || t("header.userFallback"),
-                  })}
-                >
-                  {user.image ? (
-                    <img
-                      src={user.image}
-                      alt={user.name || t("header.userFallback")}
-                      className="w-6 h-6 rounded-full border border-cosmos-borderLight shrink-0"
-                    />
-                  ) : (
-                    <div className="w-6 h-6 rounded-full bg-cosmos-card border border-cosmos-borderLight flex items-center justify-center text-[10px] font-bold text-starlight shrink-0">
-                      {user.name?.[0]?.toUpperCase() || "U"}
-                    </div>
-                  )}
-                  <span className="text-xs font-bold text-cosmos-text truncate max-w-[75px] sm:max-w-[110px]">
-                    {user.name || user.email?.split("@")[0]}
-                  </span>
-                  <ChevronDown className="w-3 h-3 text-cosmos-muted shrink-0" />
-                </button>
+        {/* Language Switcher Dropdown (Per-device EN / ES) */}
+        <div className="relative shrink-0">
+          <button
+            type="button"
+            data-testid="locale-switcher"
+            onClick={() => {
+              setShowLocaleMenu(!showLocaleMenu);
+              setShowThemeMenu(false);
+              setShowGalaxyMenu(false);
+            }}
+            title={`${t("common.language")}: ${activeLocaleOption.nativeName}`}
+            aria-label={t("common.switchLanguage")}
+            aria-expanded={showLocaleMenu}
+            className="px-2 py-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[48px] min-h-[48px] flex items-center justify-center gap-1 cursor-pointer"
+          >
+            <Languages className="w-4 h-4 text-starlight shrink-0" />
+            <span className="text-[11px] font-mono font-extrabold text-cosmos-text">
+              {activeLocaleOption.shortLabel}
+            </span>
+          </button>
 
-                {showUserMenu && (
-                  <div className="absolute top-12 left-0 md:right-0 md:left-auto w-56 bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95">
-                    <div className="px-3 py-2 border-b border-cosmos-border/60">
-                      <span className="text-xs font-bold text-cosmos-text block truncate">
-                        {user.name || t("header.userFallback")}
-                      </span>
-                      <span className="text-[10px] text-cosmos-muted block truncate">
-                        {user.email}
-                      </span>
-                    </div>
-                    {accessMode !== "kid" && onOpenCreateGalaxyModal && (
-                      <button
-                        onClick={() => {
-                          setShowUserMenu(false);
-                          onOpenCreateGalaxyModal();
-                        }}
-                        className="w-full text-left mt-1 px-3 py-2 rounded-xl text-xs font-bold text-starlight hover:bg-cosmos-surface flex items-center gap-2 transition cursor-pointer min-h-[44px]"
-                      >
-                        <Plus className="w-3.5 h-3.5 text-starlight" />
-                        <span>{t("header.createNewGalaxy")}</span>
-                      </button>
-                    )}
-                    <button
-                      onClick={() => {
-                        setShowUserMenu(false);
-                        signOut();
-                      }}
-                      className="w-full text-left mt-1 px-3 py-2 rounded-xl text-xs font-bold text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 transition min-h-[44px] cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>{t("common.signOut")}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <button
-                onClick={() => signIn("google")}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-xs font-bold text-cosmos-text transition min-h-[44px]"
-                title={t("header.signInGoogleOAuth")}
+          {showLocaleMenu && (
+            <>
+              {/* Mobile Full-Screen Modal Overlay (prevents edge clipping on small phones) */}
+              <div
+                data-testid="locale-picker-backdrop"
+                className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 md:hidden flex flex-col items-center justify-center p-4 overflow-y-auto animate-in fade-in"
+                onClick={() => setShowLocaleMenu(false)}
               >
-                <LogIn className="w-3.5 h-3.5 text-starlight shrink-0" />
-                <span className="hidden sm:inline">{t("header.googleLogin")}</span>
-                <span className="sm:hidden text-xs">{t("header.loginShort")}</span>
-              </button>
-            )}
-          </div>
-        </div>
+                <div
+                  data-testid="locale-switcher-menu"
+                  className="w-full max-w-xs my-auto bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-3 animate-in zoom-in-95"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {renderLocaleMenuContent()}
+                </div>
+              </div>
 
-        {/* Right group on Mobile Row 2: Ambient Quick Utilities (Critique 4.1: Borderless canvas buttons) */}
-        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 md:contents">
-          {/* Language Switcher Dropdown (Per-device EN / ES) */}
-          <div className="relative md:order-2 shrink-0">
-            <button
-              type="button"
-              data-testid="locale-switcher"
-              onClick={() => {
-                setShowLocaleMenu(!showLocaleMenu);
-                setShowThemeMenu(false);
-                setShowGalaxyMenu(false);
-                setShowUserMenu(false);
-              }}
-              title={`${t("common.language")}: ${activeLocaleOption.nativeName}`}
-              aria-label={t("common.switchLanguage")}
-              aria-expanded={showLocaleMenu}
-              className="px-2 py-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[48px] min-h-[48px] flex items-center justify-center gap-1 cursor-pointer"
-            >
-              <Languages className="w-4 h-4 text-starlight shrink-0" />
-              <span className="text-[11px] font-mono font-extrabold text-cosmos-text">
-                {activeLocaleOption.shortLabel}
-              </span>
-            </button>
-
-            {showLocaleMenu && (
+              {/* Desktop Dropdown */}
               <div
                 data-testid="locale-switcher-menu"
-                className="absolute top-12 right-0 w-48 bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95"
+                className="hidden md:block absolute top-12 right-0 w-52 bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95"
               >
-                <div className="px-2.5 py-1.5 border-b border-cosmos-border/60 mb-1">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-cosmos-text block">
-                    {t("header.languageMenuTitle")}
-                  </span>
-                  <span className="text-[10px] text-cosmos-muted block">
-                    {t("header.languageMenuSubtitle")}
-                  </span>
-                </div>
-                <div className="space-y-1">
-                  {LOCALE_OPTIONS.map((opt) => {
-                    const isSelected = locale === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        data-testid={`locale-option-${opt.id}`}
-                        onClick={() => handleSelectLocale(opt.id)}
-                        className={`w-full min-h-[48px] px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
-                          isSelected
-                            ? "bg-cosmos-surface text-cosmos-text border border-starlight/60 shadow-sm"
-                            : "text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 border border-transparent"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span role="img" aria-hidden="true">
-                            {opt.flag}
-                          </span>
-                          <span>{opt.nativeName}</span>
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-mono text-cosmos-muted">
-                            {opt.shortLabel}
-                          </span>
-                          {isSelected && (
-                            <Check className="w-3.5 h-3.5 text-starlight shrink-0" />
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                {renderLocaleMenuContent()}
               </div>
-            )}
-          </div>
+            </>
+          )}
+        </div>
 
-          {/* Theme Studio Picker Dropdown */}
-          <div className="relative md:order-2 shrink-0">
-            <button
-              data-testid="theme-picker-button"
-              onClick={() => {
-                setShowThemeMenu(!showThemeMenu);
-                setShowGalaxyMenu(false);
-                setShowUserMenu(false);
-                setShowLocaleMenu(false);
-              }}
-              title={t("header.activeThemeTooltip", { name: activeThemeOption.name })}
-              aria-label={t("header.openThemeStudio")}
-              className="px-2.5 py-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5"
-            >
-              <span className="text-sm leading-none select-none" role="img" aria-hidden="true">
-                {activeThemeOption.emoji}
-              </span>
-              <span className="hidden xl:inline text-[11px] font-mono font-bold text-cosmos-muted">
-                {activeThemeOption.shortName}
-              </span>
-              <Palette className="w-3.5 h-3.5 text-starlight xl:hidden" />
-            </button>
+        {/* Theme Studio Picker Dropdown */}
+        <div className="relative shrink-0">
+          <button
+            data-testid="theme-picker-button"
+            onClick={() => {
+              setShowThemeMenu(!showThemeMenu);
+              setShowGalaxyMenu(false);
+              setShowLocaleMenu(false);
+            }}
+            title={t("header.activeThemeTooltip", { name: activeThemeOption.name })}
+            aria-label={t("header.openThemeStudio")}
+            className="px-2 py-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[48px] min-h-[48px] flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <span className="text-base leading-none select-none" role="img" aria-hidden="true">
+              {activeThemeOption.emoji}
+            </span>
+            <span className="hidden 2xl:inline text-[11px] font-mono font-bold text-cosmos-muted">
+              {activeThemeOption.shortName}
+            </span>
+            <Palette className="w-3.5 h-3.5 text-starlight hidden sm:inline 2xl:hidden" />
+          </button>
 
-            {showThemeMenu && (
-              <>
-                {/* Mobile Full-Screen Modal Overlay */}
-                <div
-                  data-testid="theme-picker-backdrop"
-                  className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 md:hidden flex flex-col items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in"
-                  onClick={() => setShowThemeMenu(false)}
-                >
-                  <div
-                    data-testid="theme-picker-menu"
-                    className="w-full max-w-sm sm:max-w-md my-auto bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-3 max-h-[85vh] overflow-y-auto animate-in zoom-in-95"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {renderThemeMenuContent()}
-                  </div>
-                </div>
-
-                {/* Desktop Dropdown */}
+          {showThemeMenu && (
+            <>
+              {/* Mobile Full-Screen Modal Overlay */}
+              <div
+                data-testid="theme-picker-backdrop"
+                className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 md:hidden flex flex-col items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in"
+                onClick={() => setShowThemeMenu(false)}
+              >
                 <div
                   data-testid="theme-picker-menu"
-                  className="hidden md:block absolute top-12 right-0 w-80 lg:w-96 bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95 max-h-[82vh] overflow-y-auto"
+                  className="w-full max-w-sm sm:max-w-md my-auto bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-3 max-h-[85vh] overflow-y-auto animate-in zoom-in-95"
+                  onClick={(e) => e.stopPropagation()}
                 >
                   {renderThemeMenuContent()}
                 </div>
-              </>
-            )}
-          </div>
+              </div>
 
-          {/* Export .ics Calendar Portability Button */}
-          {onOpenExportModal && (
-            <button
-              onClick={onOpenExportModal}
-              title={t("header.exportTooltip")}
-              aria-label={t("header.exportAria")}
-              className="md:order-3 px-2.5 py-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5 shrink-0"
-            >
-              <Download className="w-4 h-4 text-cyan-400" />
-              <span className="hidden xl:inline text-[11px] font-bold">
-                {t("header.exportLabel")}
-              </span>
-            </button>
-          )}
-
-          {/* Import .ics Calendar Button */}
-          {onOpenImportModal && (
-            <button
-              onClick={onOpenImportModal}
-              title={t("header.importTooltip")}
-              aria-label={t("header.importAria")}
-              className="md:order-3 px-2.5 py-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5 shrink-0"
-            >
-              <Upload className="w-4 h-4 text-emerald-400" />
-              <span className="hidden xl:inline text-[11px] font-bold">
-                {t("header.importLabel")}
-              </span>
-            </button>
-          )}
-
-          {/* What's New Changelog Info Button (Ambient borderless utility) */}
-          <button
-            onClick={() => setIsChangelogOpen(true)}
-            title={t("header.changelogTooltip")}
-            aria-label={t("header.changelogAria")}
-            className="md:order-3 p-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0"
-          >
-            <Info className="w-4 h-4" />
-          </button>
-
-          {/* Consolidated Kiosk Display & Fullscreen Control Button */}
-          {(onOpenKioskDisplayModal || isFullscreenSupported) && (
-            <button
-              type="button"
-              data-testid="kiosk-display-settings-button"
-              onClick={onOpenKioskDisplayModal ?? toggleFullscreen}
-              title={
-                isFullscreen
-                  ? t("header.displaySettingsFullscreen")
-                  : isWakeLockActive
-                    ? t("header.displaySettingsWakeLock")
-                    : t("header.displaySettingsDefault")
-              }
-              aria-label={t("header.displaySettingsAria")}
-              className={`relative md:order-4 p-2 rounded-lg transition min-w-[44px] min-h-[44px] md:min-w-[48px] md:min-h-[48px] flex items-center justify-center shrink-0 ${
-                isFullscreen
-                  ? "text-starlight bg-cosmos-surface/70 hover:bg-cosmos-surface"
-                  : "text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60"
-              }`}
-            >
-              {isFullscreen ? (
-                <Minimize className="w-4 h-4" />
-              ) : (
-                <Maximize className="w-4 h-4" />
-              )}
-              {isWakeLockActive && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-cosmos-void"
-                />
-              )}
-            </button>
-          )}
-
-          {/* Night Sleep Button (Hidden for Ephemeral Comets) */}
-          {!activeGalaxy.isEphemeral && (
-            <button
-              onClick={onToggleSleep}
-              title={t("header.nightSleepTooltip")}
-              className="md:order-5 p-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0"
-            >
-              <Moon className="w-4 h-4" />
-            </button>
+              {/* Desktop Dropdown */}
+              <div
+                data-testid="theme-picker-menu"
+                className="hidden md:block absolute top-12 right-0 w-80 lg:w-96 bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95 max-h-[82vh] overflow-y-auto"
+              >
+                {renderThemeMenuContent()}
+              </div>
+            </>
           )}
         </div>
+
+        {/* Export .ics Calendar Portability Button (Desktop header; inside Galaxy Hub on mobile) */}
+        {onOpenExportModal && (
+          <button
+            onClick={onOpenExportModal}
+            title={t("header.exportTooltip")}
+            aria-label={t("header.exportAria")}
+            className="hidden md:flex px-2 py-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[48px] min-h-[48px] items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <Download className="w-4 h-4 text-cyan-400 shrink-0" />
+            <span className="hidden 2xl:inline text-[11px] font-bold">
+              {t("header.exportLabel")}
+            </span>
+          </button>
+        )}
+
+        {/* Import .ics Calendar Button (Desktop header; inside Galaxy Hub on mobile) */}
+        {onOpenImportModal && (
+          <button
+            onClick={onOpenImportModal}
+            title={t("header.importTooltip")}
+            aria-label={t("header.importAria")}
+            className="hidden md:flex px-2 py-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[48px] min-h-[48px] items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <Upload className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="hidden 2xl:inline text-[11px] font-bold">
+              {t("header.importLabel")}
+            </span>
+          </button>
+        )}
+
+        {/* What's New Changelog Info Button (Ambient borderless utility) */}
+        <button
+          onClick={() => setIsChangelogOpen(true)}
+          title={t("header.changelogTooltip")}
+          aria-label={t("header.changelogAria")}
+          className="p-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[48px] min-h-[48px] flex items-center justify-center shrink-0 cursor-pointer"
+        >
+          <Info className="w-4 h-4" />
+        </button>
+
+        {/* Consolidated Kiosk Display & Fullscreen Control Button */}
+        {(onOpenKioskDisplayModal || isFullscreenSupported) && (
+          <button
+            type="button"
+            data-testid="kiosk-display-settings-button"
+            onClick={onOpenKioskDisplayModal ?? toggleFullscreen}
+            title={
+              isFullscreen
+                ? t("header.displaySettingsFullscreen")
+                : isWakeLockActive
+                  ? t("header.displaySettingsWakeLock")
+                  : t("header.displaySettingsDefault")
+            }
+            aria-label={t("header.displaySettingsAria")}
+            className={`relative p-2 rounded-lg transition min-w-[48px] min-h-[48px] flex items-center justify-center shrink-0 cursor-pointer ${
+              isFullscreen
+                ? "text-starlight bg-cosmos-surface/70 hover:bg-cosmos-surface"
+                : "text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60"
+            }`}
+          >
+            {isFullscreen ? (
+              <Minimize className="w-4 h-4" />
+            ) : (
+              <Maximize className="w-4 h-4" />
+            )}
+            {isWakeLockActive && (
+              <span
+                aria-hidden="true"
+                className="absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-cosmos-void"
+              />
+            )}
+          </button>
+        )}
+
+        {/* Night Sleep Button (Hidden for Ephemeral Comets) */}
+        {!activeGalaxy.isEphemeral && (
+          <button
+            onClick={onToggleSleep}
+            title={t("header.nightSleepTooltip")}
+            aria-label={t("header.nightSleepTooltip")}
+            className="p-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[48px] min-h-[48px] flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <Moon className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
-      {/* Changelog Modal */}
+      {/* Changelog / What's New Modal */}
       <ChangelogModal
         isOpen={isChangelogOpen}
         onClose={() => setIsChangelogOpen(false)}

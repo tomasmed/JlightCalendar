@@ -42,12 +42,12 @@
 
 ## 4. Multi-Device Ergonomics
 
-- **Mobile Viewport (~Samsung Galaxy S26 / 412px)**:
-  - Top header is organized into two compact rows (Row 1: Weather + Galaxy Switcher; Row 2: Google Login/Profile + Theme Studio, `.ics` Import/Export, Changelog, Night Sleep).
+- **Mobile Viewport (~Samsung Galaxy S26 / 360px–412px)**:
+  - Top header is organized into two compact rows (Row 1: Weather + unified Galaxy & Account Hub switcher; Row 2: Language `EN`/`ES`, Theme Studio, Changelog, Display/Fullscreen, and Night Sleep — with Google Login/Profile and `.ics` Import/Export consolidated inside the Galaxy & Account Hub modal so every button keeps `48×48px` targets with zero clipping).
   - Central navigation tabs shift to a fixed bottom navigation bar (`MobileNavBar`) with `>= 48px` touch targets.
   - Monthly calendar cells render crisp horizontal micro-bars (`h-1.5 rounded-[2px]`) in each member's adapted color instead of wrapped text pills, paired with a live scrollable agenda pane below.
 - **Tablet & Wall Kiosk (~iPad / 768px - 1280px+)**:
-  - Top kiosk header retains full tab bar with archetype-aware `.theme-focus-pill` active states.
+  - Top kiosk header retains full tab bar with archetype-aware `.theme-focus-pill` active states and the unified Galaxy & Account Hub dropdown.
   - Monthly calendar cells render full OSL Left-Lip event pills with time and title.
   - All interactive buttons maintain `>= 44px-48px` hit targets.
 
@@ -69,8 +69,8 @@
 - **Localized Date & Time Formatting**:
   - Calendar headers, weekday grids, week ranges, ambient clocks, Night Sleep overlay, Screensaver HUD, and Meal Planner dates format dynamically using `date-fns/locale` (`enUS` / `es`).
 - **Accessible Language Switchers**:
-  - `KioskHeader` provides a borderless utility switcher (`>= 48px` touch target, `data-testid="locale-switcher"`) in the desktop utility strip and mobile Row 2.
-  - `LandingPage` provides a matching `EN | ES` segmented switcher in the top navbar for unauthenticated visitors and Ephemeral Comet guests.
+  - `KioskHeader` provides a borderless utility switcher (`>= 48px` touch target, `data-testid="locale-switcher"`) opening a centered modal on mobile (`< md`) and a localized dropdown on desktop (`>= md`).
+  - `LandingPage` provides a compact 1-tap `EN`/`ES` toggle on `<640px` phones (`data-testid="locale-switcher-mobile"`) and a segmented `EN | ES` pill on `>=640px` screens (`data-testid="locale-switcher"`).
 - **Data & API Invariance**:
   - Persisted database values, category slugs, and REST API payloads remain unchanged; only display strings are translated. Automated CI tests enforce 100% key and `{{placeholder}}` parity between English and Spanish dictionaries.
 
