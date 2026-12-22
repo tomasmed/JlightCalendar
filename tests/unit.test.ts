@@ -636,11 +636,11 @@ const expectedThemes = [
   "matcha",
   "oat",
   "latte",
+  "christmas",
   "over-volt-blue",
   "yakuza-purple",
   "red-dragon",
   "neon-green",
-  "halloween",
 ];
 for (const tid of expectedThemes) {
   const opt = getThemeOption(tid);
@@ -656,16 +656,41 @@ for (const tid of expectedThemes) {
 }
 
 assert(
+  !THEME_OPTIONS.some((t: { id: string }) => t.id === "halloween"),
+  "Retired 'halloween' (All Hallows) theme is removed from Theme Studio options"
+);
+
+const christmasOpt = getThemeOption("christmas");
+assert(
+  christmasOpt.archetype === "creamy" && !christmasOpt.isLight,
+  "Nordic Yule ('christmas') uses Creamy Dark (Matte PBT) archetype"
+);
+
+assert(
   resolveTheme("milky-way") === "mocha",
   "Legacy 'milky-way' theme ID gracefully aliases to 'mocha'"
 );
 assert(
-  resolveTheme("halloween") === "halloween",
-  "'halloween' resolves to reworked All Hallows OSL theme"
+  resolveTheme("christmas") === "christmas",
+  "'christmas' resolves to Nordic Yule Matte PBT theme"
+);
+assert(
+  resolveTheme("halloween") === "christmas",
+  "Retired 'halloween' theme ID auto-migrates to 'christmas' (Nordic Yule)"
 );
 assert(
   resolveTheme("unknown-theme") === "mocha",
   "Unknown theme ID falls back to 'mocha'"
+);
+
+const globalsCssContent = fs.readFileSync(
+  path.join(process.cwd(), "src/app/globals.css"),
+  "utf-8"
+);
+assert(
+  globalsCssContent.includes('[data-theme="christmas"]') &&
+    globalsCssContent.includes('[data-theme="christmas"] body'),
+  "globals.css defines Nordic Yule ('christmas') tokens and CSS-only bokeh atmosphere"
 );
 
 // Hue-preserving member color adaptation check
@@ -694,12 +719,17 @@ const rawEmerald = "#10b981"; // Family member green
 const rawHue = hexToHue(rawEmerald);
 
 const mochaGreen = adaptMemberColor(rawEmerald, "mocha");
+const christmasGreen = adaptMemberColor(rawEmerald, "christmas");
 const latteGreen = adaptMemberColor(rawEmerald, "latte");
 const oslGreen = adaptMemberColor(rawEmerald, "over-volt-blue");
 
 assert(
   hueDistance(rawHue, hexToHue(mochaGreen)) < 18,
   `Creamy Dark ('mocha') preserves green semantic hue (${rawEmerald} -> ${mochaGreen})`
+);
+assert(
+  hueDistance(rawHue, hexToHue(christmasGreen)) < 18,
+  `Creamy Dark ('christmas') preserves green semantic hue (${rawEmerald} -> ${christmasGreen})`
 );
 assert(
   hueDistance(rawHue, hexToHue(latteGreen)) < 18,
@@ -710,8 +740,8 @@ assert(
   `Cyberpunk OSL ('over-volt-blue') preserves green semantic hue (${rawEmerald} -> ${oslGreen})`
 );
 assert(
-  mochaGreen !== latteGreen && latteGreen !== oslGreen,
-  `Member color materiality adapts distinctly across Creamy Dark (${mochaGreen}), Daylight (${latteGreen}), and OSL (${oslGreen})`
+  mochaGreen !== latteGreen && latteGreen !== oslGreen && christmasGreen !== oslGreen,
+  `Member color materiality adapts distinctly across Creamy Dark (${mochaGreen}, ${christmasGreen}), Daylight (${latteGreen}), and OSL (${oslGreen})`
 );
 
 console.log("\n====================================================");

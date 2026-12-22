@@ -44,4 +44,10 @@ Previously, `JlightCalendar` supported only two hardcoded themes (`milky-way` an
 ## Consequences
 
 - Switching between any of the 9 themes immediately transforms surface materiality, focus physics, and member color harmony without altering any database records or confusing users about which color belongs to which family member.
-- Removing `HalloweenWhimsy` and `Creepster` reduces DOM/animation overhead on low-power wall kiosks while keeping "All Hallows" as a cohesive seasonal OSL palette.
+- Removing `HalloweenWhimsy` and `Creepster` reduces DOM/animation overhead on low-power wall kiosks while keeping seasonal themes cohesive within the archetype system.
+
+## Amendment (2026-12-22): Winter Seasonal Rotation — Nordic Yule (`christmas`)
+
+- **Retired**: `halloween` ("All Hallows") has been phased out of Theme Studio. Devices with `jlight_app_theme="halloween"` saved in `localStorage` automatically resolve to `christmas` via `resolveTheme()`, and `[data-theme="halloween"]` aliases to `[data-theme="christmas"]` in `globals.css`.
+- **Added**: `christmas` ("Nordic Yule — Evergreen & Holly") joins **Archetype A ("Super Creamy" — Matte PBT Keycaps)** with deep evergreen charcoal & pine-needle surfaces (`#141D1A`–`#2E423B`), warm birch-cream text (`#F0E8DC`), matte holly-berry keycaps (`#E26D6F`), champagne-gold tension (`#E8C57B`), and a subtle CSS-only fairy-light bokeh background gradient (zero JS/DOM animation overhead).
+

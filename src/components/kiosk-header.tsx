@@ -400,7 +400,7 @@ export function KioskHeader({
         </div>
       </div>
 
-      {/* Archetype B: Cyberpunk & Seasonal OSL */}
+      {/* Archetype B: Cyberpunk OSL */}
       <div className="mt-3 pt-2.5 border-t border-cosmos-border/60">
         <div className="px-2 pb-1 flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-cosmos-muted">
           <span>Archetype B // Fluorescent OSL</span>

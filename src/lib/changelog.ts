@@ -11,10 +11,26 @@ export interface ChangelogItem {
 
 export const CHANGELOG_HISTORY: ChangelogItem[] = [
   {
+    version: "v0.10.1",
+    releaseDate: "December 2026",
+    title: "Nordic Yule Winter Theme & Seasonal Rotation",
+    badge: "Latest Release 🎄",
+    highlights: [
+      {
+        category: "Delight",
+        text: "Nordic Yule (Evergreen & Holly): A new cozy Matte PBT dark palette with deep evergreen charcoal & pine-needle tiles, matte holly-red keycaps, champagne gold accents, and subtle CSS-only fairy-light bokeh.",
+      },
+      {
+        category: "Improvement",
+        text: "Seamless Seasonal Transition: Retired the All Hallows theme from Theme Studio; devices previously set to All Hallows automatically migrate to Nordic Yule.",
+      },
+    ],
+  },
+  {
     version: "v0.10.0",
     releaseDate: "October 2026",
     title: "Material Archetype Theme Studio & OSL Light-Spill",
-    badge: "Latest Release 🎨",
+    badge: "Previous",
     highlights: [
       {
         category: "New",
