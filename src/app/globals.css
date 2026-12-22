@@ -88,8 +88,29 @@
   --scrollbar-thumb-hover: rgba(114, 135, 253, 0.85);
 }
 
+[data-theme="christmas"],
+[data-theme="halloween"] {
+  --background: #141D1A;
+  --foreground: #F0E8DC;
+  --cosmos-void: 20 29 26;
+  --cosmos-deep: 25 36 32;
+  --cosmos-surface: 31 45 40;
+  --cosmos-card: 38 55 49;
+  --cosmos-cardHover: 46 66 59;
+  --cosmos-border: 54 77 69;
+  --cosmos-borderLight: 77 107 96;
+  --cosmos-text: 240 232 220;
+  --cosmos-muted: 158 179 168;
+  --starlight-default: #E26D6F;
+  --accent-tension: #E8C57B;
+  --focus-text: #141D1A;
+  --nmm-top-highlight: rgba(240, 232, 220, 0.09);
+  --scrollbar-thumb: rgba(77, 107, 96, 0.65);
+  --scrollbar-thumb-hover: rgba(226, 109, 111, 0.85);
+}
+
 /* ============================================================================
-   ARCHETYPE B: "CYBERPUNK & SEASONAL OSL" (Fluorescent Light-Spill & HUDs)
+   ARCHETYPE B: "CYBERPUNK OSL" (Fluorescent Light-Spill & HUDs)
    ============================================================================ */
 [data-theme="over-volt-blue"] {
   --background: #070A12;
@@ -171,26 +192,6 @@
   --scrollbar-thumb-hover: rgba(0, 255, 102, 0.85);
 }
 
-[data-theme="halloween"] {
-  --background: #0B0711;
-  --foreground: #F7E8D8;
-  --cosmos-void: 11 7 17;
-  --cosmos-deep: 16 10 24;
-  --cosmos-surface: 21 14 32;
-  --cosmos-card: 28 19 43;
-  --cosmos-cardHover: 37 25 56;
-  --cosmos-border: 54 35 79;
-  --cosmos-borderLight: 82 53 118;
-  --cosmos-text: 247 232 216;
-  --cosmos-muted: 158 138 168;
-  --starlight-default: #FF6B1A;
-  --accent-tension: #B56BFF;
-  --focus-text: #FFF3E0;
-  --nmm-top-highlight: rgba(255, 107, 26, 0.24);
-  --scrollbar-thumb: rgba(82, 53, 118, 0.7);
-  --scrollbar-thumb-hover: rgba(255, 107, 26, 0.85);
-}
-
 /* ============================================================================
    BASE SURFACE & ATMOSPHERE PHYSICS
    ============================================================================ */
@@ -209,6 +210,22 @@ body {
 /* Archetype A (Creamy): Ultra-matte finish, zero outer neon glow */
 [data-archetype="creamy"] body {
   background-image: none;
+}
+
+/* Seasonal Nordic Yule (Christmas): Subtle CSS-only fairy-light & frosted bokeh (zero JS/DOM overhead) */
+[data-theme="christmas"] body,
+[data-theme="christmas"] main,
+[data-theme="halloween"] body,
+[data-theme="halloween"] main {
+  background-image:
+    radial-gradient(ellipse 68% 36% at 18% -4%, rgba(232, 197, 123, 0.13), transparent 65%),
+    radial-gradient(ellipse 58% 34% at 84% -2%, rgba(226, 109, 111, 0.09), transparent 62%),
+    radial-gradient(circle 48px at 11% 14%, rgba(232, 197, 123, 0.08), transparent 72%),
+    radial-gradient(circle 36px at 88% 16%, rgba(240, 232, 220, 0.065), transparent 72%),
+    radial-gradient(circle 60px at 78% 88%, rgba(232, 197, 123, 0.07), transparent 74%),
+    radial-gradient(circle 44px at 20% 84%, rgba(226, 109, 111, 0.055), transparent 74%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
 }
 
 /* Archetype B (OSL): Subtle zenithal atmospheric light spill from top-center */

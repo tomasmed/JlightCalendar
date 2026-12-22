@@ -9,11 +9,11 @@ export type AppTheme =
   | "matcha"
   | "oat"
   | "latte"
+  | "christmas"
   | "over-volt-blue"
   | "yakuza-purple"
   | "red-dragon"
-  | "neon-green"
-  | "halloween";
+  | "neon-green";
 
 export interface ThemePalette {
   canvas: string; // Mother Color / Abyss (70% recess)
@@ -134,6 +134,28 @@ export const THEME_OPTIONS: ThemeOption[] = [
       focusText: "#EFF1F5",
     },
   },
+  {
+    id: "christmas",
+    name: "Nordic Yule (Evergreen & Holly)",
+    shortName: "Nordic Yule",
+    emoji: "🎄",
+    archetype: "creamy",
+    description: "Cozy evergreen charcoal & pine-needle tiles with matte holly-red keycaps, champagne gold, and subtle fairy-light bokeh",
+    palette: {
+      canvas: "#141D1A",
+      deep: "#192420",
+      surface: "#1F2D28",
+      card: "#263731",
+      cardHover: "#2E423B",
+      border: "#364D45",
+      borderLight: "#4D6B60",
+      textPrimary: "#F0E8DC",
+      textMuted: "#9EB3A8",
+      accentPrimary: "#E26D6F",
+      accentTension: "#E8C57B",
+      focusText: "#141D1A",
+    },
+  },
 
   // ==========================================================
   // ARCHETYPE B: "CYBERPUNK OSL" (Fluorescent Light-Spill & HUDs)
@@ -226,39 +248,18 @@ export const THEME_OPTIONS: ThemeOption[] = [
       focusText: "#E2FFEE",
     },
   },
-  {
-    id: "halloween",
-    name: "All Hallows (Ember & Nightshade)",
-    shortName: "All Hallows",
-    emoji: "🎃",
-    archetype: "osl",
-    description: "Bruised nightshade & cursed slate illuminated by jack-o'-lantern ember OSL and eldritch violet",
-    palette: {
-      canvas: "#0B0711",
-      deep: "#100A18",
-      surface: "#150E20",
-      card: "#1C132B",
-      cardHover: "#251938",
-      border: "#36234F",
-      borderLight: "#523576",
-      textPrimary: "#F7E8D8",
-      textMuted: "#9E8AA8",
-      accentPrimary: "#FF6B1A",
-      accentTension: "#B56BFF",
-      focusText: "#FFF3E0",
-    },
-  },
 ];
 
 const THEME_STORAGE_KEY = "jlight_app_theme";
 const DEFAULT_THEME: AppTheme = "mocha";
 
 /**
- * Resolves any raw or legacy theme string (e.g. 'milky-way') into a valid AppTheme.
+ * Resolves any raw or legacy theme string (e.g. 'milky-way', 'halloween') into a valid AppTheme.
  */
 export function resolveTheme(raw?: string | null): AppTheme {
   if (!raw) return DEFAULT_THEME;
   if (raw === "milky-way") return "mocha";
+  if (raw === "halloween") return "christmas";
   const match = THEME_OPTIONS.find((t) => t.id === raw);
   return match ? match.id : DEFAULT_THEME;
 }
@@ -453,9 +454,9 @@ function rgbToHex(r: number, g: number, b: number): string {
  * Adapts a member or family hex color to the active theme's aesthetic rules
  * while preserving the user's semantic hue (e.g. Green stays Green, Pink stays Pink).
  *
- * - Creamy Dark (Mocha, Matcha, Oat): Matte PBT pastel dye with warm cream/mother-color glaze.
+ * - Creamy Dark (Mocha, Matcha, Oat, Nordic Yule): Matte PBT pastel dye with warm cream/mother-color glaze.
  * - Creamy Light (Latte): Rich ceramic/fountain-pen ink dye for high readability on crema tiles.
- * - Cyberpunk / All Hallows OSL: High-luminance fluorescent OSL edge pigment.
+ * - Cyberpunk OSL: High-luminance fluorescent OSL edge pigment.
  */
 export function adaptMemberColor(
   rawHex: string | null | undefined,
@@ -479,12 +480,12 @@ export function adaptMemberColor(
       targetS = Math.max(58, Math.min(78, s * 0.92));
       targetL = Math.max(38, Math.min(48, l * 0.78));
     } else {
-      // Mocha / Matcha / Oat: Matte PBT Keycap Pastel — soft saturation (52-68%), elevated creamy lightness (74-81%)
+      // Mocha / Matcha / Oat / Nordic Yule: Matte PBT Keycap Pastel — soft saturation (52-68%), elevated creamy lightness (74-81%)
       targetS = Math.max(48, Math.min(68, s * 0.78));
       targetL = Math.max(73, Math.min(81, l + (80 - l) * 0.55));
     }
   } else {
-    // Archetype B (Cyberpunk & All Hallows OSL): Fluorescent pigment — high saturation (86-96%), luminous 60-68%
+    // Archetype B (Cyberpunk OSL): Fluorescent pigment — high saturation (86-96%), luminous 60-68%
     targetS = Math.max(84, Math.min(96, s * 1.12));
     targetL = Math.max(58, Math.min(67, l + (63 - l) * 0.45));
   }
