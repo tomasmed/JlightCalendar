@@ -1038,7 +1038,11 @@ assert(fs.existsSync(workflowPath), ".github/workflows/code-review.yml exists");
 const workflowContent = fs.readFileSync(workflowPath, "utf-8");
 assert(
   workflowContent.includes("uses: tomasmed/ci-code-reviewer@master") || workflowContent.includes("uses: tomasmed/ci-code-reviewer@v1"),
-  "Workflow invokes tomasmed/ci-code-reviewer@v1 action"
+  "Workflow invokes tomasmed/ci-code-reviewer action"
+);
+assert(
+  workflowContent.includes('model: "gemini/gemini-helium"'),
+  "Workflow configures gemini/gemini-helium as the CI Code Reviewer model"
 );
 assert(
   workflowContent.includes("pull_request:") &&
@@ -1050,8 +1054,8 @@ const configPath = path.resolve(__dirname, "../.ci-reviewer.yml");
 assert(fs.existsSync(configPath), ".ci-reviewer.yml configuration file exists");
 const configContent = fs.readFileSync(configPath, "utf-8");
 assert(
-  configContent.includes("model:") && configContent.includes("gemini-3.8-flash"),
-  ".ci-reviewer.yml configures default LLM model"
+  configContent.includes('model: "gemini/gemini-helium"'),
+  ".ci-reviewer.yml configures gemini/gemini-helium as default LLM model"
 );
 assert(
   configContent.includes("small_device_ui_ux"),
@@ -1059,8 +1063,13 @@ assert(
 );
 assert(
   configContent.includes("48px x 48px") &&
-    configContent.includes("docs/adr/0013-recurring-events-and-mobile-touch-ux.md"),
-  ".ci-reviewer.yml lens checks 48px touch targets and injects ADR 0013 mobile UX context"
+    configContent.includes("docs/adr/0013-recurring-events-and-mobile-touch-ux.md") &&
+    configContent.includes("docs/adr/0019-hosted-service-first-agpl-and-pin-gate-removal.md"),
+  ".ci-reviewer.yml lens checks 48px touch targets and injects ADR 0013 and ADR 0019 context"
+);
+assert(
+  !configContent.includes("Suppress or disable destructive actions, configuration, and editing when in kid mode."),
+  ".ci-reviewer.yml does not enforce removed UI kid-mode gate (ADR 0019)"
 );
 
 const markdownLensPath = path.resolve(__dirname, "../.ci-reviewer/lenses/small-device-ui-ux.md");
@@ -1068,8 +1077,9 @@ assert(fs.existsSync(markdownLensPath), ".ci-reviewer/lenses/small-device-ui-ux.
 const markdownLensContent = fs.readFileSync(markdownLensPath, "utf-8");
 assert(
   markdownLensContent.includes("name: small_device_ui_ux") &&
-    markdownLensContent.includes("Lead UI/UX Designer and Mobile Interaction Specialist"),
-  "Markdown lens contains frontmatter and specialized UI/UX persona prompt"
+    markdownLensContent.includes("Lead UI/UX Designer and Mobile Interaction Specialist") &&
+    markdownLensContent.includes("docs/adr/0019-hosted-service-first-agpl-and-pin-gate-removal.md"),
+  "Markdown lens contains frontmatter, specialized UI/UX persona prompt, and ADR 0019 context"
 );
 
 // ====================================================
