@@ -11,6 +11,7 @@ file_patterns:
 context_files:
   - "docs/adr/0003-display-hygiene-and-kiosk.md"
   - "docs/adr/0013-recurring-events-and-mobile-touch-ux.md"
+  - "docs/adr/0019-hosted-service-first-agpl-and-pin-gate-removal.md"
   - "docs/specs/recurring-events-and-mobile-touch-ux.md"
   - "AGENTS.md"
 blocking: true
@@ -42,8 +43,8 @@ Carefully inspect the git diff for any changes that degrade the user experience 
    - Are long labels, titles, and attendee names protected with truncate or line-clamp?
    - Is critical information visible above the fold on short screens (e.g. landscape or small mobile devices)?
 
-5. 🛡️ Access Mode Adaptation & Visual Hygiene:
-   - In Kid mode or Ambient/Kiosk screens, ensure clutter is reduced and destructive controls remain hidden.
+5. 🛡️ Ambient & Kiosk Visual Hygiene (ADR 0003 / ADR 0019):
+   - In Ambient/Kiosk and photo screensaver views, ensure clutter is minimized and chrome stays unobtrusive while preserving direct editing on standard UI views (the legacy UI Parent PIN / access-mode switcher was removed in ADR 0019).
    - Verify contrast and touch readability against ambient backgrounds.
 
 Flag any regression that harms small device usability, creates horizontal scroll leakage, or violates 48px touch ergonomics as a critical blocker or warning.

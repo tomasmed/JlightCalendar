@@ -1,8 +1,8 @@
 version: "1"
 
 # Target LLM (LiteLLM provider/model notation)
-# Supported: gemini/gemini-3.8-flash, anthropic/claude-3-5-sonnet-20241022, openai/gpt-4o, etc.
-model: "gemini/gemini-3.8-flash"
+# Supported: gemini/gemini-helium, gemini/gemini-4-hydrogen, anthropic/claude-3-5-sonnet-20241022, openai/gpt-4o, etc.
+model: "gemini/gemini-helium"
 
 # Agent harness: "native" (fastest, lightweight) or "strands" (AWS Strands with MCP)
 harness: "native"
@@ -40,7 +40,7 @@ rules:
   custom_guidelines:
     - "React Rules of Hooks: All React hooks (useState, useEffect, useRef, useMemo, useCallback, useSession, etc.) must be declared unconditionally at the very top of component functions—never after early returns (e.g., if (!isOpen) return null;)."
     - "Touch Ergonomics & Kiosks: All clickable interactive elements (buttons, inputs, toggle chips, modal actions) must have a minimum hit target of 48px x 48px to support touchscreen wall kiosks and mobile fingers."
-    - "Access Modes: Strictly respect the active access mode ('admin', 'standard', 'kid'). Suppress or disable destructive actions, configuration, and editing when in kid mode."
+    - "Authorization & Agent Scopes (ADR 0015 / ADR 0019): Human UI sessions use direct editing with no UI Parent PIN or access-mode switcher gate, and group-wide items use 'Everyone'. On backend API routes, enforce galaxy isolation and the 4-tier Agent PAT scope matrix ('admin', 'standard', 'kid', 'readonly') via verifyActorGalaxyAccess."
     - "Local Wall-Clock Time: Calendar event calculations must use local wall-clock time and explicitly avoid .toISOString() conversions for local event scheduling to prevent UTC timezone drift across views (ADR 0013)."
     - "Database Schema & Migrations: Keep runtime idempotent migrations in src/db/ensure-schema.ts in sync with Drizzle schema changes in src/db/schema.ts and migrations in drizzle/."
     - "No Unauthenticated Data Leakage: Verify that all API routes check session authentication and enforce galaxy-level isolation before reading or mutating family data."
@@ -81,6 +81,8 @@ lenses:
     context_files:
       - "docs/adr/0007-multi-galaxy-domain-model-and-auth.md"
       - "docs/adr/0009-galaxy-privacy-and-join-codes.md"
+      - "docs/adr/0015-agent-identity-provenance-and-pat-rest-api.md"
+      - "docs/adr/0019-hosted-service-first-agpl-and-pin-gate-removal.md"
     file_patterns: []
     blocking: true
     enabled: true
@@ -133,14 +135,15 @@ lenses:
          - Are long labels, titles, and attendee names protected with truncate or line-clamp?
          - Is critical information visible above the fold on short screens (e.g. landscape or small mobile devices)?
 
-      5. 🛡️ Access Mode Adaptation & Visual Hygiene:
-         - In Kid mode or Ambient/Kiosk screens, ensure clutter is reduced and destructive controls remain hidden.
+      5. 🛡️ Ambient & Kiosk Visual Hygiene (ADR 0003 / ADR 0019):
+         - In Ambient/Kiosk and photo screensaver views, ensure clutter is minimized and chrome stays unobtrusive while preserving direct editing on standard UI views (the legacy UI Parent PIN / access-mode switcher was removed in ADR 0019).
          - Verify contrast and touch readability against ambient backgrounds.
 
       Flag any regression that harms small device usability, creates horizontal scroll leakage, or violates 48px touch ergonomics as a critical blocker or warning.
     context_files:
       - "docs/adr/0003-display-hygiene-and-kiosk.md"
       - "docs/adr/0013-recurring-events-and-mobile-touch-ux.md"
+      - "docs/adr/0019-hosted-service-first-agpl-and-pin-gate-removal.md"
       - "docs/specs/recurring-events-and-mobile-touch-ux.md"
       - "AGENTS.md"
     file_patterns:
