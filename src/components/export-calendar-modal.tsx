@@ -17,6 +17,7 @@ import { Inhabitant } from "./inhabitants-modal";
 import { CalendarEventData } from "./event-modal";
 import { filterEventsForTimeWindow } from "@/lib/ics";
 import { formatLocalDate } from "@/lib/recurrence";
+import { useTranslation } from "@/lib/i18n";
 
 export interface ExportCalendarModalProps {
   isOpen: boolean;
@@ -41,6 +42,7 @@ export function ExportCalendarModal({
   permanentGalaxies = [],
   onCopiedToGalaxy,
 }: ExportCalendarModalProps) {
+  const { t } = useTranslation();
   const [preset, setPreset] = useState<
     "all" | "week" | "month" | "next30" | "custom"
   >("month");
@@ -161,16 +163,16 @@ export function ExportCalendarModal({
       const data = await res.json();
       if (res.ok && data.success) {
         setCopyStatusMsg(
-          `Copied ${data.copiedCount} event(s) to your Galaxy!`
+          t("exportModal.copiedSuccess", { count: data.copiedCount })
         );
         if (onCopiedToGalaxy) {
           onCopiedToGalaxy(targetGalaxyId, data.copiedCount);
         }
       } else {
-        setCopyStatusMsg(data.error || "Failed to copy events.");
+        setCopyStatusMsg(data.error || t("exportModal.copyError"));
       }
     } catch {
-      setCopyStatusMsg("Network error while copying events.");
+      setCopyStatusMsg(t("exportModal.copyNetworkError"));
     } finally {
       setIsCopyingToGalaxy(false);
     }
@@ -191,16 +193,16 @@ export function ExportCalendarModal({
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-black text-white">
-                Export & Portability (.ics)
+                {t("exportModal.title")}
               </h2>
               <p className="text-xs text-slate-400">
-                {galaxyName} • Google Calendar, Apple Calendar & Outlook
+                {t("exportModal.subtitle", { galaxy: galaxyName })}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            aria-label="Close export modal"
+            aria-label={t("exportModal.closeAria")}
             className="w-12 h-12 rounded-2xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border flex items-center justify-center text-slate-400 hover:text-white transition"
           >
             <X className="w-5 h-5" />
@@ -212,15 +214,15 @@ export function ExportCalendarModal({
           {/* 1. Time Window Presets */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-              1. Select Time Period (Start Day X → End Day Y)
+              {t("exportModal.step1Label")}
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-3">
               {[
-                { id: "week", label: "This Week" },
-                { id: "month", label: "This Month" },
-                { id: "next30", label: "Next 30d" },
-                { id: "all", label: "Full Orbit" },
-                { id: "custom", label: "Custom" },
+                { id: "week", label: t("exportModal.presetWeek") },
+                { id: "month", label: t("exportModal.presetMonth") },
+                { id: "next30", label: t("exportModal.presetNext30") },
+                { id: "all", label: t("exportModal.presetAll") },
+                { id: "custom", label: t("exportModal.presetCustom") },
               ].map((opt) => (
                 <button
                   key={opt.id}
@@ -240,7 +242,7 @@ export function ExportCalendarModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <span className="block text-[11px] font-semibold text-slate-400 mb-1">
-                  Start Date (Day X)
+                  {t("exportModal.startDateLabel")}
                 </span>
                 <input
                   type="date"
@@ -254,7 +256,7 @@ export function ExportCalendarModal({
               </div>
               <div>
                 <span className="block text-[11px] font-semibold text-slate-400 mb-1">
-                  End Date (Day Y)
+                  {t("exportModal.endDateLabel")}
                 </span>
                 <input
                   type="date"
@@ -273,17 +275,17 @@ export function ExportCalendarModal({
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-cyan-400" />
-              <span>2. Participant Filter</span>
+              <span>{t("exportModal.step2Label")}</span>
             </label>
             <select
               value={selectedMemberId}
               onChange={(e) => setSelectedMemberId(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl bg-cosmos-surface border border-cosmos-border text-xs font-bold text-white focus:outline-none focus:border-cyan-400 min-h-[48px]"
             >
-              <option value="all">All Participants & Group Events</option>
+              <option value="all">{t("exportModal.allParticipants")}</option>
               {inhabitants.map((inh) => (
                 <option key={inh.id} value={inh.id}>
-                  Only {inh.displayName} (+ Group Events)
+                  {t("exportModal.onlyMember", { name: inh.displayName })}
                 </option>
               ))}
             </select>
@@ -293,7 +295,7 @@ export function ExportCalendarModal({
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
               <Repeat className="w-3.5 h-3.5 text-purple-400" />
-              <span>3. Recurring Event Format</span>
+              <span>{t("exportModal.step3Label")}</span>
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
@@ -305,9 +307,9 @@ export function ExportCalendarModal({
                     : "bg-cosmos-surface border-cosmos-border text-slate-400 hover:text-white"
                 }`}
               >
-                <div className="text-xs font-bold">Expand Window Slices</div>
+                <div className="text-xs font-bold">{t("exportModal.expandWindowTitle")}</div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
-                  Exports concrete occurrences strictly inside [Day X, Day Y]
+                  {t("exportModal.expandWindowDesc")}
                 </div>
               </button>
               <button
@@ -319,9 +321,9 @@ export function ExportCalendarModal({
                     : "bg-cosmos-surface border-cosmos-border text-slate-400 hover:text-white"
                 }`}
               >
-                <div className="text-xs font-bold">Preserve RRULE Series</div>
+                <div className="text-xs font-bold">{t("exportModal.preserveRruleTitle")}</div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
-                  Keeps RFC 5545 RRULE + EXDATE rules for ongoing sync
+                  {t("exportModal.preserveRruleDesc")}
                 </div>
               </button>
             </div>
@@ -332,17 +334,19 @@ export function ExportCalendarModal({
             <div className="flex items-center gap-2.5">
               <Calendar className="w-4 h-4 text-cyan-400 shrink-0" />
               <span className="text-xs font-bold text-slate-200">
-                Ready to export{" "}
+                {t("exportModal.readyToExportPrefix")}{" "}
                 <span className="text-cyan-300 font-black">
                   {previewEvents.length}
                 </span>{" "}
-                event{previewEvents.length === 1 ? "" : "s"}
+                {previewEvents.length === 1
+                  ? t("exportModal.eventSingular")
+                  : t("exportModal.eventPlural")}
               </span>
             </div>
             <span className="text-[11px] font-mono text-slate-400">
               {startDate && endDate
                 ? `${startDate} → ${endDate}`
-                : "All Dates"}
+                : t("exportModal.allDates")}
             </span>
           </div>
 
@@ -354,7 +358,7 @@ export function ExportCalendarModal({
               className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition min-h-[48px]"
             >
               <Download className="w-4 h-4" />
-              <span>Download .ics File</span>
+              <span>{t("exportModal.downloadIcs")}</span>
             </button>
 
             <button
@@ -365,12 +369,12 @@ export function ExportCalendarModal({
               {copiedFeedUrl ? (
                 <>
                   <Check className="w-4 h-4 text-emerald-400" />
-                  <span className="text-emerald-300">Copied Feed URL!</span>
+                  <span className="text-emerald-300">{t("exportModal.copiedFeedUrl")}</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-4 h-4 text-cyan-400" />
-                  <span>Copy .ics Subscription Link</span>
+                  <span>{t("exportModal.copySubscriptionLink")}</span>
                 </>
               )}
             </button>
@@ -383,8 +387,8 @@ export function ExportCalendarModal({
                 <Globe2 className="w-3.5 h-3.5 text-purple-400" />
                 <span>
                   {isEphemeral
-                    ? "Bridge: Copy Comet Events to Your Permanent Galaxy"
-                    : "Copy Window Events to Another Galaxy"}
+                    ? t("exportModal.bridgeCometLabel")
+                    : t("exportModal.copyWindowLabel")}
                 </span>
               </label>
               <div className="flex flex-col sm:flex-row gap-2">
@@ -407,7 +411,7 @@ export function ExportCalendarModal({
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>
-                    {isCopyingToGalaxy ? "Copying..." : "Copy to Galaxy"}
+                    {isCopyingToGalaxy ? t("exportModal.copying") : t("exportModal.copyToGalaxy")}
                   </span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>

@@ -24,6 +24,7 @@ import {
   Palette,
 } from "lucide-react";
 import { AccessMode } from "./kiosk-header";
+import { useTranslation, type TranslationKey } from "@/lib/i18n";
 
 export interface CosmicAvatarOption {
   id: "planet" | "comet" | "constellation" | "sun" | "moon" | "shooting-star";
@@ -39,6 +40,15 @@ export const COSMIC_FAMILY_AVATARS: CosmicAvatarOption[] = [
   { id: "moon", label: "Crescent Moon", icon: Moon },
   { id: "shooting-star", label: "Shooting Star", icon: Rocket },
 ];
+
+const COSMIC_AVATAR_LABEL_KEYS: Record<CosmicAvatarOption["id"], TranslationKey> = {
+  planet: "inhabitants.cosmicPlanet",
+  comet: "inhabitants.cosmicComet",
+  constellation: "inhabitants.cosmicConstellation",
+  sun: "inhabitants.cosmicSun",
+  moon: "inhabitants.cosmicMoon",
+  "shooting-star": "inhabitants.cosmicShootingStar",
+};
 
 export function getCosmicAvatarIcon(id?: string | null): React.ElementType {
   const match = COSMIC_FAMILY_AVATARS.find((a) => a.id === id);
@@ -105,6 +115,7 @@ export function InhabitantsModal({
   onUpdateInhabitant,
   onRemoveInhabitant,
 }: InhabitantsModalProps) {
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [role, setRole] = useState<"admin" | "member" | "kid" | "pet">("member");
   const [avatar, setAvatar] = useState("user");
@@ -206,7 +217,7 @@ export function InhabitantsModal({
       setEditingMember(null);
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : "Failed to update inhabitant.";
+        err instanceof Error ? err.message : t("inhabitants.updateError");
       setUpdateError(message);
     } finally {
       setIsUpdating(false);
@@ -222,10 +233,27 @@ export function InhabitantsModal({
       setMemberToRemove(null);
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : "Failed to remove inhabitant.";
+        err instanceof Error ? err.message : t("inhabitants.removeError");
       setRemoveError(message);
     } finally {
       setIsRemoving(false);
+    }
+  };
+
+  const getRoleLabel = (memberRole: Inhabitant["role"]) => {
+    switch (memberRole) {
+      case "owner":
+        return t("inhabitants.roleOwner");
+      case "admin":
+        return t("inhabitants.roleAdmin");
+      case "viewer":
+        return t("inhabitants.roleViewer");
+      case "kid":
+        return t("inhabitants.roleKid");
+      case "pet":
+        return t("inhabitants.rolePet");
+      default:
+        return t("inhabitants.roleMember");
     }
   };
 
@@ -255,16 +283,17 @@ export function InhabitantsModal({
             </div>
             <div>
               <h2 className="text-xl font-black text-white tracking-wide">
-                People &amp; Group Colors
+                {t("inhabitants.title")}
               </h2>
               <p className="text-xs text-slate-400">
-                Add people, pick colors, and customize{" "}
+                {t("inhabitants.subtitlePrefix")}{" "}
                 <span className="text-starlight font-bold">{galaxyName}</span>
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label={t("common.close")}
             className="p-3 rounded-2xl bg-cosmos-surface hover:bg-cosmos-cardHover text-slate-400 hover:text-white border border-cosmos-border transition min-w-[48px] min-h-[48px] flex items-center justify-center"
           >
             <X className="w-5 h-5" />
@@ -288,10 +317,10 @@ export function InhabitantsModal({
                   </div>
                   <div>
                     <span className="text-xs font-black uppercase tracking-wider text-white block">
-                      &ldquo;Everyone&rdquo; Badge &amp; Color
+                      {t("inhabitants.everyoneBadgeTitle")}
                     </span>
                     <span className="text-[10px] text-slate-400">
-                      Used when an event is for the whole group
+                      {t("inhabitants.everyoneBadgeDesc")}
                     </span>
                   </div>
                 </div>
@@ -306,17 +335,17 @@ export function InhabitantsModal({
                     {isSavingFamilyIdentity ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Saving...</span>
+                        <span>{t("common.saving")}</span>
                       </>
                     ) : familyIdentitySaved ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-emerald-300" />
-                        <span>Saved!</span>
+                        <span>{t("common.saved")}</span>
                       </>
                     ) : (
                       <>
                         <Check className="w-3.5 h-3.5" />
-                        <span>Save Group Style</span>
+                        <span>{t("inhabitants.saveGroupStyle")}</span>
                       </>
                     )}
                   </button>
@@ -326,7 +355,7 @@ export function InhabitantsModal({
               {/* Cosmic Avatar Selector */}
               <div>
                 <label className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                  Group Icon
+                  {t("inhabitants.groupIcon")}
                 </label>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                   {COSMIC_FAMILY_AVATARS.map((cosmic) => {
@@ -345,7 +374,7 @@ export function InhabitantsModal({
                       >
                         <CosmicIcon className="w-4 h-4 text-starlight" />
                         <span className="text-[9px] font-bold truncate max-w-full">
-                          {cosmic.label}
+                          {t(COSMIC_AVATAR_LABEL_KEYS[cosmic.id])}
                         </span>
                       </button>
                     );
@@ -356,7 +385,7 @@ export function InhabitantsModal({
               {/* Family Color Preset Selector (Default Red #ef4444) */}
               <div>
                 <label className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                  Group Color
+                  {t("inhabitants.groupColor")}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {COLOR_PRESETS.map((color) => (
@@ -382,7 +411,7 @@ export function InhabitantsModal({
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-black uppercase tracking-wider text-slate-400 block">
-                People ({inhabitants.length})
+                {t("inhabitants.peopleCount", { count: inhabitants.length })}
               </span>
             </div>
 
@@ -412,27 +441,27 @@ export function InhabitantsModal({
                           </span>
                           {inhabitant.role === "owner" && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-purple-500/30 text-starlight border border-purple-400/40">
-                              Owner
+                              {t("inhabitants.roleOwner")}
                             </span>
                           )}
                           {inhabitant.role === "pet" && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                              Pet
+                              {t("inhabitants.rolePet")}
                             </span>
                           )}
                           {inhabitant.role === "kid" && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                              Kid
+                              {t("inhabitants.roleKid")}
                             </span>
                           )}
                           {inhabitant.role === "admin" && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                              Admin
+                              {t("inhabitants.roleAdmin")}
                             </span>
                           )}
                         </div>
-                        <span className="text-xs text-slate-400 capitalize">
-                          {inhabitant.role}
+                        <span className="text-xs text-slate-400">
+                          {getRoleLabel(inhabitant.role)}
                         </span>
                       </div>
                     </div>
@@ -443,7 +472,9 @@ export function InhabitantsModal({
                         <button
                           type="button"
                           onClick={() => startEditing(inhabitant)}
-                          title={`Edit ${inhabitant.displayName}'s color or icon`}
+                          title={t("inhabitants.editTooltip", {
+                            name: inhabitant.displayName,
+                          })}
                           className="p-2.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/25 text-purple-300 hover:text-white border border-purple-500/30 transition min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0 cursor-pointer"
                         >
                           <Pencil className="w-4 h-4" />
@@ -458,7 +489,9 @@ export function InhabitantsModal({
                             setRemoveError(null);
                             setMemberToRemove(inhabitant);
                           }}
-                          title={`Remove ${inhabitant.displayName}`}
+                          title={t("inhabitants.removeTooltip", {
+                            name: inhabitant.displayName,
+                          })}
                           className="p-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/25 text-rose-400 hover:text-rose-200 border border-rose-500/30 transition min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -477,114 +510,118 @@ export function InhabitantsModal({
               onSubmit={handleAdd}
               className="p-5 rounded-2xl bg-cosmos-deep/80 border border-cosmos-borderLight space-y-4"
             >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-starlight flex items-center gap-2">
-                <Plus className="w-4 h-4" /> Add a Person or Pet
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                  Name
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Alex, Sam, Grandma Sue, Java 🐕"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-cosmos-surface border border-cosmos-border text-white text-sm font-medium focus:outline-none focus:border-purple-500 min-h-[48px]"
-                  required
-                />
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black uppercase tracking-wider text-starlight flex items-center gap-2">
+                  <Plus className="w-4 h-4" /> {t("inhabitants.addPersonHeading")}
+                </span>
               </div>
 
-              <div>
-                <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                  Role
-                </label>
-                <select
-                  value={role}
-                  onChange={(e) =>
-                    setRole(e.target.value as "admin" | "member" | "kid" | "pet")
-                  }
-                  className="w-full px-4 py-3 rounded-xl bg-cosmos-surface border border-cosmos-border text-white text-sm font-medium focus:outline-none focus:border-purple-500 min-h-[48px]"
-                >
-                  <option value="member">Person / Member</option>
-                  <option value="admin">Organizer / Parent</option>
-                  <option value="kid">Kid</option>
-                  <option value="pet">Pet</option>
-                </select>
-              </div>
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
+                    {t("inhabitants.nameLabel")}
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={t("inhabitants.namePlaceholder")}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl bg-cosmos-surface border border-cosmos-border text-white text-sm font-medium focus:outline-none focus:border-purple-500 min-h-[48px]"
+                    required
+                  />
+                </div>
 
-            {/* Avatar & Color Selection */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-              <div>
-                <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                  Avatar Icon
-                </label>
-                <div className="flex items-center gap-2">
-                  {[
-                    { id: "user", icon: User, label: "Person" },
-                    { id: "baby", icon: Baby, label: "Child" },
-                    { id: "dog", icon: Dog, label: "Dog" },
-                    { id: "cat", icon: Cat, label: "Cat" },
-                    { id: "sparkles", icon: Sparkles, label: "Star" },
-                  ].map((item) => {
-                    const Icon = item.icon;
-                    return (
+                <div>
+                  <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
+                    {t("inhabitants.roleLabel")}
+                  </label>
+                  <select
+                    value={role}
+                    onChange={(e) =>
+                      setRole(e.target.value as "admin" | "member" | "kid" | "pet")
+                    }
+                    className="w-full px-4 py-3 rounded-xl bg-cosmos-surface border border-cosmos-border text-white text-sm font-medium focus:outline-none focus:border-purple-500 min-h-[48px]"
+                  >
+                    <option value="member">{t("inhabitants.roleOptionMember")}</option>
+                    <option value="admin">{t("inhabitants.roleOptionAdmin")}</option>
+                    <option value="kid">{t("inhabitants.roleOptionKid")}</option>
+                    <option value="pet">{t("inhabitants.roleOptionPet")}</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Avatar & Color Selection */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
+                    {t("inhabitants.avatarIconLabel")}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    {[
+                      { id: "user", icon: User, label: t("inhabitants.iconPerson") },
+                      { id: "baby", icon: Baby, label: t("inhabitants.iconChild") },
+                      { id: "dog", icon: Dog, label: t("inhabitants.iconDog") },
+                      { id: "cat", icon: Cat, label: t("inhabitants.iconCat") },
+                      { id: "sparkles", icon: Sparkles, label: t("inhabitants.iconStar") },
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          type="button"
+                          key={item.id}
+                          onClick={() => setAvatar(item.id)}
+                          className={`p-3 rounded-xl border flex items-center justify-center min-w-[48px] min-h-[48px] transition ${
+                            avatar === item.id
+                              ? "bg-purple-600/30 border-purple-400 text-white shadow-md shadow-purple-500/20"
+                              : "bg-cosmos-surface border-cosmos-border text-slate-400 hover:text-white"
+                          }`}
+                          title={item.label}
+                        >
+                          <Icon className="w-5 h-5" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
+                    {t("inhabitants.colorTagLabel")}
+                  </label>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {COLOR_PRESETS.map((color) => (
                       <button
                         type="button"
-                        key={item.id}
-                        onClick={() => setAvatar(item.id)}
-                        className={`p-3 rounded-xl border flex items-center justify-center min-w-[48px] min-h-[48px] transition ${
-                          avatar === item.id
-                            ? "bg-purple-600/30 border-purple-400 text-white shadow-md shadow-purple-500/20"
-                            : "bg-cosmos-surface border-cosmos-border text-slate-400 hover:text-white"
+                        key={color}
+                        onClick={() => setSelectedColor(color)}
+                        style={{ backgroundColor: color }}
+                        className={`w-9 h-9 rounded-xl border-2 transition min-w-[36px] min-h-[36px] ${
+                          selectedColor === color
+                            ? "border-white scale-110 shadow-lg"
+                            : "border-transparent opacity-80 hover:opacity-100"
                         }`}
-                        title={item.label}
-                      >
-                        <Icon className="w-5 h-5" />
-                      </button>
-                    );
-                  })}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                  Color Tag
-                </label>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {COLOR_PRESETS.map((color) => (
-                    <button
-                      type="button"
-                      key={color}
-                      onClick={() => setSelectedColor(color)}
-                      style={{ backgroundColor: color }}
-                      className={`w-9 h-9 rounded-xl border-2 transition min-w-[36px] min-h-[36px] ${
-                        selectedColor === color
-                          ? "border-white scale-110 shadow-lg"
-                          : "border-transparent opacity-80 hover:opacity-100"
-                      }`}
-                    />
-                  ))}
-                </div>
+              {/* Submit */}
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !name.trim()}
+                  className="px-5 py-3 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-black text-sm tracking-wide shadow-lg shadow-purple-500/30 transition disabled:opacity-50 min-h-[48px] flex items-center gap-2 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>
+                    {isSubmitting
+                      ? t("inhabitants.adding")
+                      : t("inhabitants.addPersonButton")}
+                  </span>
+                </button>
               </div>
-            </div>
-
-            {/* Submit */}
-            <div className="pt-2 flex justify-end">
-              <button
-                type="submit"
-                disabled={isSubmitting || !name.trim()}
-                className="px-5 py-3 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-black text-sm tracking-wide shadow-lg shadow-purple-500/30 transition disabled:opacity-50 min-h-[48px] flex items-center gap-2 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{isSubmitting ? "Adding..." : "Add Person"}</span>
-              </button>
-            </div>
-          </form>
+            </form>
           )}
         </div>
 
@@ -598,19 +635,19 @@ export function InhabitantsModal({
 
               <div>
                 <h3 className="text-lg font-black text-white">
-                  Remove {memberToRemove.displayName}?
+                  {t("inhabitants.removeTitle", {
+                    name: memberToRemove.displayName,
+                  })}
                 </h3>
                 <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Are you sure you want to remove{" "}
-                  <strong className="text-white">
-                    {memberToRemove.displayName}
-                  </strong>{" "}
-                  from <strong className="text-starlight">{galaxyName}</strong>?
+                  {t("inhabitants.removePrompt", {
+                    name: memberToRemove.displayName,
+                    galaxy: galaxyName,
+                  })}
                 </p>
                 {memberToRemove.role === "kid" && (
                   <p className="text-[11px] text-amber-300/90 mt-2 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5">
-                    ⚠️ Removing this kid profile will delete their assigned
-                    chores and star balances.
+                    {t("inhabitants.removeKidWarning")}
                   </p>
                 )}
               </div>
@@ -631,7 +668,7 @@ export function InhabitantsModal({
                   }}
                   className="flex-1 py-3 px-4 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-slate-300 font-bold text-xs transition min-h-[48px]"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
@@ -642,12 +679,12 @@ export function InhabitantsModal({
                   {isRemoving ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Removing...</span>
+                      <span>{t("inhabitants.removing")}</span>
                     </>
                   ) : (
                     <>
                       <Trash2 className="w-4 h-4" />
-                      <span>Remove Member</span>
+                      <span>{t("inhabitants.removeMemberButton")}</span>
                     </>
                   )}
                 </button>
@@ -674,15 +711,16 @@ export function InhabitantsModal({
                   </div>
                   <div>
                     <h3 className="text-lg font-black text-white">
-                      Edit Inhabitant Profile
+                      {t("inhabitants.editModalTitle")}
                     </h3>
                     <p className="text-xs text-slate-400">
-                      Customize avatar color, icon, name, and role
+                      {t("inhabitants.editModalSubtitle")}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setEditingMember(null)}
+                  aria-label={t("common.close")}
                   className="p-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-cosmos-surface min-w-[44px] min-h-[44px] flex items-center justify-center"
                 >
                   <X className="w-5 h-5" />
@@ -693,7 +731,7 @@ export function InhabitantsModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                      Name / Identifier
+                      {t("inhabitants.nameIdentifierLabel")}
                     </label>
                     <input
                       type="text"
@@ -706,7 +744,7 @@ export function InhabitantsModal({
 
                   <div>
                     <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                      Role in Galaxy
+                      {t("inhabitants.roleInGalaxyLabel")}
                     </label>
                     <select
                       disabled={editingMember.role === "owner"}
@@ -717,13 +755,23 @@ export function InhabitantsModal({
                       className="w-full px-4 py-3 rounded-xl bg-cosmos-surface border border-cosmos-border text-white text-sm font-medium focus:outline-none focus:border-purple-500 disabled:opacity-60 min-h-[48px]"
                     >
                       {editingMember.role === "owner" ? (
-                        <option value="owner">Galaxy Owner (Primary)</option>
+                        <option value="owner">
+                          {t("inhabitants.roleOptionOwner")}
+                        </option>
                       ) : (
                         <>
-                          <option value="member">Family Member (Standard)</option>
-                          <option value="admin">Admin / Parent</option>
-                          <option value="kid">Child / Kid Profile</option>
-                          <option value="pet">Pet / Companion</option>
+                          <option value="member">
+                            {t("inhabitants.roleOptionFamilyMember")}
+                          </option>
+                          <option value="admin">
+                            {t("inhabitants.roleOptionAdminParent")}
+                          </option>
+                          <option value="kid">
+                            {t("inhabitants.roleOptionChildKid")}
+                          </option>
+                          <option value="pet">
+                            {t("inhabitants.roleOptionPetCompanion")}
+                          </option>
                         </>
                       )}
                     </select>
@@ -733,15 +781,15 @@ export function InhabitantsModal({
                 {/* Avatar Icon Selection */}
                 <div>
                   <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                    Avatar Icon
+                    {t("inhabitants.avatarIconLabel")}
                   </label>
                   <div className="flex items-center gap-2">
                     {[
-                      { id: "user", icon: User, label: "Person" },
-                      { id: "baby", icon: Baby, label: "Child" },
-                      { id: "dog", icon: Dog, label: "Dog" },
-                      { id: "cat", icon: Cat, label: "Cat" },
-                      { id: "sparkles", icon: Sparkles, label: "Star" },
+                      { id: "user", icon: User, label: t("inhabitants.iconPerson") },
+                      { id: "baby", icon: Baby, label: t("inhabitants.iconChild") },
+                      { id: "dog", icon: Dog, label: t("inhabitants.iconDog") },
+                      { id: "cat", icon: Cat, label: t("inhabitants.iconCat") },
+                      { id: "sparkles", icon: Sparkles, label: t("inhabitants.iconStar") },
                     ].map((item) => {
                       const Icon = item.icon;
                       const isSelected = editAvatar === item.id;
@@ -767,7 +815,7 @@ export function InhabitantsModal({
                 {/* Color Selection (Including Yellow) */}
                 <div>
                   <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                    Avatar & Orbital Badge Color
+                    {t("inhabitants.avatarColorLabel")}
                   </label>
                   <div className="flex items-center gap-2.5 flex-wrap">
                     {COLOR_PRESETS.map((color) => (
@@ -800,7 +848,7 @@ export function InhabitantsModal({
                     onClick={() => setEditingMember(null)}
                     className="py-3 px-5 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-slate-300 font-bold text-xs transition min-h-[48px]"
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </button>
                   <button
                     type="submit"
@@ -810,12 +858,12 @@ export function InhabitantsModal({
                     {isUpdating ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Saving...</span>
+                        <span>{t("common.saving")}</span>
                       </>
                     ) : (
                       <>
                         <Check className="w-4 h-4" />
-                        <span>Save Changes</span>
+                        <span>{t("common.saveChanges")}</span>
                       </>
                     )}
                   </button>

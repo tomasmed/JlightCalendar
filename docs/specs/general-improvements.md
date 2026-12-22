@@ -60,3 +60,17 @@
   - Stored in `localStorage` under `jlight_app_theme` (`milky-way` automatically aliases to `mocha`; retired seasonal `halloween` automatically migrates to `christmas`).
 - **Hue-Preserving Member Color Adaptation**:
   - Member colors preserve their semantic hue ($H$) while adapting saturation, lightness, and Mother-Color undertone across Creamy Dark, Creamy Daylight, and Cyberpunk OSL themes.
+
+## 6. Per-Device Localization (English & Español)
+
+- **Client-Side i18n Engine (`src/lib/i18n.ts`)**:
+  - Modeled after `src/lib/theme.ts`, supports English (`en`) and Spanish (`es`) with per-device persistence in `localStorage` under `jlight_app_locale` (default `"en"`).
+  - Initializes on app mount in `Providers` (`applyLocale(getSavedLocale())`), syncing `document.documentElement.lang`, `data-locale`, and broadcasting `"jlight-locale-change"` for instant zero-reload updates across all mounted components.
+- **Localized Date & Time Formatting**:
+  - Calendar headers, weekday grids, week ranges, ambient clocks, Night Sleep overlay, Screensaver HUD, and Meal Planner dates format dynamically using `date-fns/locale` (`enUS` / `es`).
+- **Accessible Language Switchers**:
+  - `KioskHeader` provides a borderless utility switcher (`>= 48px` touch target, `data-testid="locale-switcher"`) in the desktop utility strip and mobile Row 2.
+  - `LandingPage` provides a matching `EN | ES` segmented switcher in the top navbar for unauthenticated visitors and Ephemeral Comet guests.
+- **Data & API Invariance**:
+  - Persisted database values, category slugs, and REST API payloads remain unchanged; only display strings are translated. Automated CI tests enforce 100% key and `{{placeholder}}` parity between English and Spanish dictionaries.
+

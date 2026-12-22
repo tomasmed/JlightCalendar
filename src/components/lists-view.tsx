@@ -5,6 +5,7 @@ import { Plus, CheckCircle, Circle, Trash2, ShoppingBag, User } from "lucide-rea
 import { AccessMode } from "./kiosk-header";
 import { AgentProvenanceBadge } from "./agent-badge";
 import { adaptMemberColor, useActiveTheme } from "@/lib/theme";
+import { useTranslation } from "@/lib/i18n";
 
 interface ListItem {
   id: string;
@@ -30,6 +31,7 @@ interface ListsViewProps {
 }
 
 export function ListsView({ accessMode, activeGalaxyId }: ListsViewProps) {
+  const { t } = useTranslation();
   const activeTheme = useActiveTheme();
   const [items, setItems] = useState<ListItem[]>([]);
   const [members, setMembers] = useState<FamilyMember[]>([]);
@@ -141,10 +143,10 @@ export function ListsView({ accessMode, activeGalaxyId }: ListsViewProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 md:pb-4 border-b border-cosmos-border">
         <div>
           <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-cosmos-text">
-            Shared List
+            {t("lists.title")}
           </h2>
           <p className="text-xs text-cosmos-muted">
-            Groceries, packing items, and shared to-dos for everyone.
+            {t("lists.subtitle")}
           </p>
         </div>
 
@@ -154,7 +156,7 @@ export function ListsView({ accessMode, activeGalaxyId }: ListsViewProps) {
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cosmos-surface border border-cosmos-border text-xs font-bold text-cosmos-muted hover:text-rose-400 hover:border-rose-500/30 transition min-h-[44px]"
           >
             <Trash2 className="w-4 h-4" />
-            <span>Clear Completed</span>
+            <span>{t("lists.clearCompleted")}</span>
           </button>
         )}
       </div>
@@ -169,7 +171,7 @@ export function ListsView({ accessMode, activeGalaxyId }: ListsViewProps) {
               : "bg-cosmos-surface border border-cosmos-border text-cosmos-muted hover:text-cosmos-text"
           }`}
         >
-          Everyone
+          {t("common.everyone")}
         </button>
         {members.map((m) => {
           const isSelected = selectedMemberId === m.id;
@@ -206,7 +208,7 @@ export function ListsView({ accessMode, activeGalaxyId }: ListsViewProps) {
         <form onSubmit={addItem} className="flex flex-col sm:flex-row gap-2 py-2">
           <input
             type="text"
-            placeholder="Add an item (e.g. Organic Eggs, Sourdough, Apples)..."
+            placeholder={t("lists.addItemPlaceholder")}
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             className="flex-1 h-12 bg-cosmos-surface border border-cosmos-border rounded-xl px-4 text-cosmos-text text-sm placeholder:text-cosmos-muted/70 focus:outline-none focus:border-starlight transition"
@@ -216,7 +218,7 @@ export function ListsView({ accessMode, activeGalaxyId }: ListsViewProps) {
               value={addedById}
               onChange={(e) => setAddedById(e.target.value)}
               className="h-12 bg-cosmos-surface border border-cosmos-border rounded-xl px-3 text-cosmos-text text-xs font-bold focus:outline-none focus:border-starlight shrink-0"
-              title="Added by"
+              title={t("lists.addedByTooltip")}
             >
               {members.map((m) => (
                 <option key={m.id} value={m.id} className="bg-cosmos-card">
@@ -229,7 +231,7 @@ export function ListsView({ accessMode, activeGalaxyId }: ListsViewProps) {
               className="h-12 px-5 theme-focus-pill font-bold rounded-xl text-xs flex items-center gap-2 transition min-w-[48px] justify-center cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span>Add</span>
+              <span>{t("common.add")}</span>
             </button>
           </div>
         </form>
@@ -238,11 +240,11 @@ export function ListsView({ accessMode, activeGalaxyId }: ListsViewProps) {
       {/* List Items */}
       <div className="flex-1 overflow-y-auto py-2 space-y-2.5 pr-1">
         {loading ? (
-          <div className="text-center py-12 text-cosmos-muted">Loading items...</div>
+          <div className="text-center py-12 text-cosmos-muted">{t("lists.loading")}</div>
         ) : items.length === 0 ? (
           <div className="text-center py-12 text-cosmos-muted">
             <ShoppingBag className="w-8 h-8 mx-auto mb-2 text-starlight opacity-60" />
-            <p className="font-semibold text-sm">No grocery items right now!</p>
+            <p className="font-semibold text-sm">{t("lists.empty")}</p>
           </div>
         ) : (
           items.map((item) => {
@@ -290,7 +292,7 @@ export function ListsView({ accessMode, activeGalaxyId }: ListsViewProps) {
                         className="w-2 h-2 rounded-[2px]"
                         style={{ backgroundColor: itemColor }}
                       />
-                      <span>Added by {item.addedByName}</span>
+                      <span>{t("lists.addedBy", { name: item.addedByName })}</span>
                       {item.agent && (
                         <AgentProvenanceBadge agent={item.agent} compact />
                       )}
@@ -303,7 +305,7 @@ export function ListsView({ accessMode, activeGalaxyId }: ListsViewProps) {
                 <button
                   onClick={() => deleteSingle(item.id)}
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-cosmos-muted hover:text-rose-400 hover:bg-cosmos-surface transition"
-                  title="Delete item"
+                  title={t("lists.deleteItemTooltip")}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

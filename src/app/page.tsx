@@ -26,10 +26,12 @@ import { LandingPage } from "@/components/landing-page";
 import { CalendarEventData } from "@/components/event-modal";
 import { useKioskDisplayController } from "@/lib/kiosk-display";
 import { parseJoinIntentFromSearch } from "@/lib/invite";
+import { useTranslation, getBcp47Locale } from "@/lib/i18n";
 import { useSession, signIn } from "next-auth/react";
 import { Sparkles, ArrowRight, Download, Copy, Check, Globe2 } from "lucide-react";
 
 export default function HomePage() {
+  const { locale, t } = useTranslation();
   const { data: session, status } = useSession();
   const user = session?.user;
 
@@ -500,7 +502,9 @@ export default function HomePage() {
     (session?.user
       ? {
           id: activeGalaxyId || "",
-          name: `${session.user.name || "My"}'s Galaxy`,
+          name: t("banner.defaultUserGalaxy", {
+            name: session.user.name || t("banner.defaultUserPossessiveFallback"),
+          }),
           theme: "milky-way",
           icon: "sparkles",
           familyColor: "#ef4444",
@@ -508,7 +512,7 @@ export default function HomePage() {
         }
       : {
           id: "galaxy_sol_family",
-          name: "The Sol Family Galaxy",
+          name: t("banner.solFamilyGalaxy"),
           theme: "milky-way",
           icon: "sparkles",
           familyColor: "#ef4444",
@@ -546,7 +550,7 @@ export default function HomePage() {
       <InhabitantsModal
         isOpen={isInhabitantsModalOpen}
         onClose={() => setIsInhabitantsModalOpen(false)}
-        galaxyName={currentGalaxy?.name || "Family Galaxy"}
+        galaxyName={currentGalaxy?.name || t("banner.familyGalaxyFallback")}
         inhabitants={inhabitants}
         accessMode={accessMode}
         familyColor={currentGalaxy?.familyColor || "#ef4444"}
@@ -608,7 +612,7 @@ export default function HomePage() {
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
         galaxyId={activeGalaxyId || currentGalaxy?.id || ""}
-        galaxyName={currentGalaxy?.name || "Calendar"}
+        galaxyName={currentGalaxy?.name || t("nav.calendar")}
         isEphemeral={Boolean(currentGalaxy?.isEphemeral)}
         inhabitants={inhabitants}
         events={events}
@@ -625,7 +629,7 @@ export default function HomePage() {
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
         galaxyId={activeGalaxyId || currentGalaxy?.id || ""}
-        galaxyName={currentGalaxy?.name || "Calendar"}
+        galaxyName={currentGalaxy?.name || t("nav.calendar")}
         inhabitants={inhabitants}
         familyColor={currentGalaxy?.familyColor || "#ef4444"}
         onImportComplete={async () => {
@@ -640,7 +644,7 @@ export default function HomePage() {
         <div className="bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 border-b border-cyan-500/40 px-3 py-1.5 text-xs flex flex-wrap items-center justify-between gap-2 shrink-0 z-40">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="flex items-center gap-1.5 text-cyan-300 font-extrabold text-[11px] sm:text-xs">
-              <span>☄️ Ephemeral Comet</span>
+              <span>☄️ {t("banner.ephemeralComet")}</span>
               {currentGalaxy.joinCode && (
                 <span className="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/30 font-mono text-white">
                   {currentGalaxy.joinCode}
@@ -649,8 +653,12 @@ export default function HomePage() {
             </span>
             {currentGalaxy.expiresAt && (
               <span className="text-slate-400 text-[11px] hidden sm:inline">
-                • Auto-spins down{" "}
-                {new Date(currentGalaxy.expiresAt).toLocaleDateString()}
+                •{" "}
+                {t("banner.autoSpinsDown", {
+                  date: new Date(currentGalaxy.expiresAt).toLocaleDateString(
+                    getBcp47Locale(locale)
+                  ),
+                })}
               </span>
             )}
           </div>
@@ -672,12 +680,12 @@ export default function HomePage() {
               {copiedCometLink ? (
                 <>
                   <Check className="w-3 h-3 text-emerald-400" />
-                  <span className="text-emerald-300">Link Copied!</span>
+                  <span className="text-emerald-300">{t("banner.linkCopied")}</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-3 h-3" />
-                  <span>Share Link</span>
+                  <span>{t("banner.shareLink")}</span>
                 </>
               )}
             </button>
@@ -688,7 +696,7 @@ export default function HomePage() {
               className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-[11px] transition shadow-sm"
             >
               <Download className="w-3 h-3" />
-              <span>Export .ics</span>
+              <span>{t("banner.exportIcs")}</span>
             </button>
 
             <button
@@ -701,9 +709,9 @@ export default function HomePage() {
               <span>
                 {session?.user
                   ? isConvertingComet
-                    ? "Converting..."
-                    : "Convert to Permanent Galaxy"
-                  : "Sign In to Keep Forever"}
+                    ? t("banner.converting")
+                    : t("banner.convertToPermanent")
+                  : t("banner.signInToKeep")}
               </span>
             </button>
 
@@ -718,7 +726,7 @@ export default function HomePage() {
                 }}
                 className="px-2 py-1 rounded-lg text-slate-400 hover:text-white font-bold text-[11px] transition"
               >
-                Exit
+                {t("common.exit")}
               </button>
             )}
           </div>
@@ -730,16 +738,16 @@ export default function HomePage() {
         <div className="bg-gradient-to-r from-purple-950 via-indigo-950 to-purple-950 border-b border-purple-500/40 px-3 py-1.5 text-center text-xs flex items-center justify-center gap-2 sm:gap-3 shrink-0 z-40">
           <span className="flex items-center gap-1.5 text-starlight font-bold text-[11px] sm:text-xs">
             <Sparkles className="w-3.5 h-3.5 text-starlight" />
-            <span>Sandbox Demo Mode</span>
+            <span>{t("banner.sandboxDemoMode")}</span>
           </span>
           <span className="text-slate-400 hidden md:inline text-[11px]">
-            Previewing sample family data. Sign in to create and join private family orbits.
+            {t("banner.sandboxDescription")}
           </span>
           <button
             onClick={() => signIn("google")}
             className="flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-[10px] sm:text-xs transition shadow-sm"
           >
-            <span>Sign In</span>
+            <span>{t("common.signIn")}</span>
             <ArrowRight className="w-3 h-3" />
           </button>
         </div>

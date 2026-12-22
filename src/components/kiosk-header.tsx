@@ -37,8 +37,10 @@ import {
   Maximize,
   Minimize,
   X,
+  Languages,
 } from "lucide-react";
 import { signIn, signOut } from "next-auth/react";
+import { format } from "date-fns";
 import { ChangelogModal } from "./changelog-modal";
 import {
   applyTheme,
@@ -47,6 +49,15 @@ import {
   getThemeOption,
   useActiveTheme,
 } from "@/lib/theme";
+import {
+  useTranslation,
+  LOCALE_OPTIONS,
+  getLocaleOption,
+  getBcp47Locale,
+  capitalizeFirst,
+  AppLocale,
+  TranslationKey,
+} from "@/lib/i18n";
 import { useFullscreen } from "@/lib/fullscreen";
 import { buildGalaxyInviteUrl } from "@/lib/invite";
 
@@ -70,7 +81,7 @@ export interface GalaxyItem {
 
 interface WeatherData {
   temp: number;
-  condition: string;
+  conditionKey: TranslationKey;
   icon: string;
   city: string;
   lat: number;
@@ -120,17 +131,20 @@ export function KioskHeader({
   isWakeLockActive = false,
   user,
 }: KioskHeaderProps) {
+  const { locale, setLocale, t, dateLocale } = useTranslation();
   const [time, setTime] = useState("");
   const [date, setDate] = useState("");
   const [showGalaxyMenu, setShowGalaxyMenu] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showThemeMenu, setShowThemeMenu] = useState(false);
+  const [showLocaleMenu, setShowLocaleMenu] = useState(false);
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedInviteLink, setCopiedInviteLink] = useState(false);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const currentTheme = useActiveTheme();
   const activeThemeOption = getThemeOption(currentTheme);
+  const activeLocaleOption = getLocaleOption(locale);
   const {
     isSupported: isFullscreenSupported,
     isFullscreen,
@@ -138,40 +152,45 @@ export function KioskHeader({
   } = useFullscreen();
 
   useEffect(() => {
-    if (!showThemeMenu) return;
+    if (!showThemeMenu && !showLocaleMenu) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setShowThemeMenu(false);
+        setShowLocaleMenu(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showThemeMenu]);
+  }, [showThemeMenu, showLocaleMenu]);
 
   const handleSelectTheme = (nextTheme: AppTheme) => {
     applyTheme(nextTheme);
     setShowThemeMenu(false);
   };
 
+  const handleSelectLocale = (nextLocale: AppLocale) => {
+    setLocale(nextLocale);
+    setShowLocaleMenu(false);
+  };
+
   useEffect(() => {
     const updateDateTime = () => {
       const now = new Date();
       setTime(
-        now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+        now.toLocaleTimeString(getBcp47Locale(locale), {
+          hour: "numeric",
+          minute: "2-digit",
+        })
       );
       setDate(
-        now.toLocaleDateString([], {
-          weekday: "short",
-          month: "short",
-          day: "numeric",
-        })
+        capitalizeFirst(format(now, "EEE, MMM d", { locale: dateLocale }))
       );
     };
 
     updateDateTime();
     const interval = setInterval(updateDateTime, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [locale, dateLocale]);
 
   // Fetch real-time weather via Open-Meteo & IP Geolocation
   useEffect(() => {
@@ -212,31 +231,31 @@ export function KioskHeader({
           const code = data.current?.weather_code ?? 0;
           const isDay = data.current?.is_day === 1;
 
-          let condition = "Clear";
+          let conditionKey: TranslationKey = "weather.clear";
           let icon = isDay ? "sun" : "moon";
 
           if (code === 0) {
-            condition = isDay ? "Sunny" : "Clear Night";
+            conditionKey = isDay ? "weather.sunny" : "weather.clearNight";
             icon = isDay ? "sun" : "moon";
           } else if (code <= 3) {
-            condition = "Partly Cloudy";
+            conditionKey = "weather.partlyCloudy";
             icon = "cloud-sun";
           } else if (code <= 48) {
-            condition = "Foggy";
+            conditionKey = "weather.foggy";
             icon = "cloud";
           } else if (code <= 67 || (code >= 80 && code <= 82)) {
-            condition = "Rain";
+            conditionKey = "weather.rain";
             icon = "cloud-rain";
           } else if (code <= 77 || (code >= 85 && code <= 86)) {
-            condition = "Snow";
+            conditionKey = "weather.snow";
             icon = "snowflake";
           } else if (code >= 95) {
-            condition = "Thunderstorm";
+            conditionKey = "weather.thunderstorm";
             icon = "cloud-lightning";
           }
 
           if (isMounted) {
-            setWeather({ temp, condition, icon, city, lat, lon });
+            setWeather({ temp, conditionKey, icon, city, lat, lon });
           }
         }
       } catch (err) {
@@ -283,18 +302,18 @@ export function KioskHeader({
     galaxies.find((g) => g.id === activeGalaxyId) ||
     galaxies[0] || {
       id: "default",
-      name: "The Family Galaxy",
+      name: t("header.defaultFamilyGalaxy"),
       theme: "mocha",
       icon: "sparkles",
       joinCode: "GLX-HOME",
     };
 
   const allTabs: { id: ActiveTab; label: string; icon: React.ElementType }[] = [
-    { id: "calendar", label: "Calendar", icon: Calendar },
-    { id: "chores", label: "Chores", icon: CheckSquare },
-    { id: "meals", label: "Meals", icon: Utensils },
-    { id: "lists", label: "Lists", icon: ListTodo },
-    { id: "photos", label: "Photos", icon: ImageIcon },
+    { id: "calendar", label: t("nav.calendar"), icon: Calendar },
+    { id: "chores", label: t("nav.chores"), icon: CheckSquare },
+    { id: "meals", label: t("nav.meals"), icon: Utensils },
+    { id: "lists", label: t("nav.lists"), icon: ListTodo },
+    { id: "photos", label: t("nav.photos"), icon: ImageIcon },
   ];
 
   const tabs = activeGalaxy.isEphemeral
@@ -330,20 +349,22 @@ export function KioskHeader({
       <div className="px-2 pb-2 border-b border-cosmos-border flex items-center justify-between">
         <div>
           <span className="text-xs font-black text-cosmos-text block">
-            Theme Studio
+            {t("theme.studioTitle")}
           </span>
           <span className="text-[10px] text-cosmos-muted font-mono">
-            Per-device atmosphere & materiality
+            {t("theme.studioSubtitle")}
           </span>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cosmos-surface text-starlight font-bold border border-cosmos-border">
-            {activeThemeOption.archetype === "creamy" ? "Matte PBT" : "Cyber OSL"}
+            {activeThemeOption.archetype === "creamy"
+              ? t("theme.archetypeCreamyTag")
+              : t("theme.archetypeOslTag")}
           </span>
           <button
             type="button"
             onClick={() => setShowThemeMenu(false)}
-            aria-label="Close Theme Studio"
+            aria-label={t("theme.closeThemeStudio")}
             className="p-1 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/70 transition"
           >
             <X className="w-4 h-4" />
@@ -354,18 +375,18 @@ export function KioskHeader({
       {/* Archetype A: Super Creamy */}
       <div className="mt-2.5">
         <div className="px-2 pb-1 flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-cosmos-muted">
-          <span>Archetype A // Super Creamy</span>
-          <span>Matte PBT</span>
+          <span>{t("theme.archetypeAHeading")}</span>
+          <span>{t("theme.archetypeCreamyTag")}</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
-          {creamyThemes.map((t) => {
-            const isSelected = t.id === currentTheme;
+          {creamyThemes.map((th) => {
+            const isSelected = th.id === currentTheme;
             return (
               <button
-                key={t.id}
+                key={th.id}
                 type="button"
-                data-testid={`theme-option-${t.id}`}
-                onClick={() => handleSelectTheme(t.id)}
+                data-testid={`theme-option-${th.id}`}
+                onClick={() => handleSelectTheme(th.id)}
                 className={`p-2 rounded-xl text-left transition flex flex-col justify-between gap-1.5 min-h-[60px] border ${
                   isSelected
                     ? "bg-cosmos-surface border-starlight shadow-sm"
@@ -374,7 +395,7 @@ export function KioskHeader({
               >
                 <div className="flex items-center justify-between gap-1 w-full">
                   <span className="text-xs font-bold text-cosmos-text truncate">
-                    {t.emoji} {t.shortName}
+                    {th.emoji} {th.shortName}
                   </span>
                   {isSelected && (
                     <Check className="w-3.5 h-3.5 text-starlight shrink-0" />
@@ -382,10 +403,10 @@ export function KioskHeader({
                 </div>
                 <div className="flex items-center gap-1">
                   {[
-                    t.palette.canvas,
-                    t.palette.surface,
-                    t.palette.accentPrimary,
-                    t.palette.accentTension,
+                    th.palette.canvas,
+                    th.palette.surface,
+                    th.palette.accentPrimary,
+                    th.palette.accentTension,
                   ].map((hex, i) => (
                     <span
                       key={i}
@@ -403,18 +424,18 @@ export function KioskHeader({
       {/* Archetype B: Cyberpunk OSL */}
       <div className="mt-3 pt-2.5 border-t border-cosmos-border/60">
         <div className="px-2 pb-1 flex items-center justify-between text-[10px] font-mono font-bold uppercase tracking-wider text-cosmos-muted">
-          <span>Archetype B // Fluorescent OSL</span>
-          <span>Light-Spill</span>
+          <span>{t("theme.archetypeBHeading")}</span>
+          <span>{t("theme.archetypeBTag")}</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
-          {oslThemes.map((t) => {
-            const isSelected = t.id === currentTheme;
+          {oslThemes.map((th) => {
+            const isSelected = th.id === currentTheme;
             return (
               <button
-                key={t.id}
+                key={th.id}
                 type="button"
-                data-testid={`theme-option-${t.id}`}
-                onClick={() => handleSelectTheme(t.id)}
+                data-testid={`theme-option-${th.id}`}
+                onClick={() => handleSelectTheme(th.id)}
                 className={`p-2 rounded-xl text-left transition flex flex-col justify-between gap-1.5 min-h-[60px] border ${
                   isSelected
                     ? "bg-cosmos-surface border-starlight shadow-sm"
@@ -423,7 +444,7 @@ export function KioskHeader({
               >
                 <div className="flex items-center justify-between gap-1 w-full">
                   <span className="text-xs font-bold text-cosmos-text truncate">
-                    {t.emoji} {t.shortName}
+                    {th.emoji} {th.shortName}
                   </span>
                   {isSelected && (
                     <Check className="w-3.5 h-3.5 text-starlight shrink-0" />
@@ -431,10 +452,10 @@ export function KioskHeader({
                 </div>
                 <div className="flex items-center gap-1">
                   {[
-                    t.palette.canvas,
-                    t.palette.surface,
-                    t.palette.accentPrimary,
-                    t.palette.accentTension,
+                    th.palette.canvas,
+                    th.palette.surface,
+                    th.palette.accentPrimary,
+                    th.palette.accentTension,
                   ].map((hex, i) => (
                     <span
                       key={i}
@@ -472,14 +493,14 @@ export function KioskHeader({
               {time || "--:--"}
             </span>
             <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-cosmos-muted mt-0.5">
-              {date || "Loading..."}
+              {date || t("common.loading")}
             </span>
           </div>
 
           {/* Ambient Weather Readout (Critique 4.1: sits directly on canvas without bordered pill cage) */}
           <button
             onClick={openWeatherCom}
-            title="Click to view forecast on Weather.com"
+            title={t("header.weatherTooltip")}
             className="flex md:hidden lg:flex items-center gap-1.5 px-2 py-1 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition group cursor-pointer min-h-[38px] md:min-h-[44px] min-w-0 shrink-0"
           >
             {renderWeatherIcon()}
@@ -487,7 +508,7 @@ export function KioskHeader({
               {weather ? `${weather.temp}°F` : "72°F"}
             </span>
             <span className="text-[10px] text-cosmos-muted sm:inline">
-              {weather ? weather.condition : "Clear"}
+              {weather ? t(weather.conditionKey) : t("weather.clear")}
             </span>
             <ExternalLink className="w-3 h-3 text-cosmos-muted/70 group-hover:text-starlight transition hidden sm:inline" />
           </button>
@@ -500,16 +521,19 @@ export function KioskHeader({
               setShowGalaxyMenu(!showGalaxyMenu);
               setShowThemeMenu(false);
               setShowUserMenu(false);
+              setShowLocaleMenu(false);
             }}
             className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-cosmos-surface border border-cosmos-border hover:border-cosmos-borderLight transition font-bold text-xs text-cosmos-text min-h-[44px]"
-            title="Switch Galaxy Orbit"
+            title={t("header.switchGalaxyTooltip")}
           >
             <div className="p-1 rounded-lg bg-cosmos-card text-starlight shrink-0">
               <Sparkles className="w-3.5 h-3.5" />
             </div>
             <div className="flex flex-col text-left max-w-[130px] sm:max-w-[160px] md:max-w-[140px] truncate">
               <span className="text-[8px] font-black uppercase tracking-widest text-starlight leading-none">
-                {activeGalaxy.isEphemeral ? "☄️ Comet" : "Galaxy"}
+                {activeGalaxy.isEphemeral
+                  ? t("header.cometBadge")
+                  : t("header.galaxyBadge")}
               </span>
               <span className="truncate text-cosmos-text text-xs font-bold">
                 {activeGalaxy.name}
@@ -522,10 +546,10 @@ export function KioskHeader({
             <div className="absolute top-12 right-0 md:left-0 md:right-auto w-72 sm:w-80 bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95">
               <div className="px-3 py-1.5 border-b border-cosmos-border/60 flex items-center justify-between">
                 <span className="text-[10px] font-extrabold text-cosmos-muted uppercase tracking-wider">
-                  Your Galaxies
+                  {t("header.yourGalaxies")}
                 </span>
                 <span className="text-[10px] text-starlight font-bold">
-                  {galaxies.length} Connected
+                  {t("header.connectedCount", { count: galaxies.length })}
                 </span>
               </div>
 
@@ -535,7 +559,7 @@ export function KioskHeader({
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <span className="text-[9px] font-black uppercase tracking-wider text-cosmos-muted block">
-                        Galaxy Join Code
+                        {t("header.galaxyJoinCode")}
                       </span>
                       <span className="font-mono text-xs font-black text-starlight tracking-wider">
                         {activeGalaxy.joinCode}
@@ -548,12 +572,12 @@ export function KioskHeader({
                       {copiedCode ? (
                         <>
                           <Check className="w-3 h-3 text-emerald-400" />
-                          <span className="text-emerald-400">Copied!</span>
+                          <span className="text-emerald-400">{t("common.copied")}</span>
                         </>
                       ) : (
                         <>
                           <Copy className="w-3 h-3" />
-                          <span>Copy</span>
+                          <span>{t("common.copy")}</span>
                         </>
                       )}
                     </button>
@@ -565,7 +589,7 @@ export function KioskHeader({
                       type="button"
                       onClick={handleCopyInviteLink}
                       className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-cosmos-card hover:bg-cosmos-cardHover text-left border border-cosmos-border transition min-h-[44px]"
-                      title="Copy a direct invite link with this join code prefilled"
+                      title={t("header.copyInviteLinkTooltip")}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {copiedInviteLink ? (
@@ -582,8 +606,8 @@ export function KioskHeader({
                             }`}
                           >
                             {copiedInviteLink
-                              ? "Invite Link Copied!"
-                              : "Copy Invite Link"}
+                              ? t("header.inviteLinkCopied")
+                              : t("header.copyInviteLink")}
                           </span>
                           <span className="font-mono text-[10px] text-cosmos-muted truncate block">
                             {activeGalaxy.isEphemeral ||
@@ -594,7 +618,7 @@ export function KioskHeader({
                         </div>
                       </div>
                       <span className="text-[10px] font-bold text-starlight shrink-0">
-                        {copiedInviteLink ? "Ready" : "Share"}
+                        {copiedInviteLink ? t("common.ready") : t("common.share")}
                       </span>
                     </button>
                   </div>
@@ -626,8 +650,8 @@ export function KioskHeader({
                           </span>
                           <span className="text-[10px] text-cosmos-muted font-normal">
                             {g.members
-                              ? `${g.members.length} Inhabitants`
-                              : "Active Orbit"}
+                              ? t("header.inhabitantsCount", { count: g.members.length })
+                              : t("header.activeOrbit")}
                           </span>
                         </div>
                       </div>
@@ -650,7 +674,7 @@ export function KioskHeader({
                     className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-starlight hover:bg-cosmos-surface flex items-center gap-2 transition"
                   >
                     <UserPlus className="w-3.5 h-3.5 text-starlight" />
-                    <span>Join Galaxy with Code</span>
+                    <span>{t("header.joinGalaxyWithCode")}</span>
                   </button>
                 )}
 
@@ -663,7 +687,7 @@ export function KioskHeader({
                     className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface flex items-center gap-2 transition"
                   >
                     <Users className="w-3.5 h-3.5 text-starlight" />
-                    <span>People &amp; Group Colors</span>
+                    <span>{t("header.peopleAndGroupColors")}</span>
                   </button>
                 )}
 
@@ -676,7 +700,7 @@ export function KioskHeader({
                     className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface flex items-center gap-2 transition"
                   >
                     <Bot className="w-3.5 h-3.5 text-starlight-tension" />
-                    <span>Manage Agents & Bot Wall</span>
+                    <span>{t("header.manageAgentsBotWall")}</span>
                   </button>
                 )}
 
@@ -691,7 +715,7 @@ export function KioskHeader({
                       className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-starlight hover:bg-cosmos-surface flex items-center gap-2 transition cursor-pointer min-h-[44px]"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>+ Orbit New Galaxy</span>
+                      <span>{t("header.orbitNewGalaxy")}</span>
                     </button>
                   )}
               </div>
@@ -727,7 +751,7 @@ export function KioskHeader({
         })}
       </nav>
 
-      {/* ROW 2 (Mobile) / RIGHT (Desktop): Ambient Utilities, Theme Studio, Profile & Access Mode */}
+      {/* ROW 2 (Mobile) / RIGHT (Desktop): Ambient Utilities, Theme Studio, Language, Profile */}
       <div
         data-testid="kiosk-header-row-2"
         className="w-full md:w-auto flex items-center justify-between md:justify-end gap-1 sm:gap-2 pt-1.5 md:pt-0 border-t border-cosmos-border/50 md:border-t-0 shrink-0"
@@ -743,14 +767,17 @@ export function KioskHeader({
                     setShowUserMenu(!showUserMenu);
                     setShowGalaxyMenu(false);
                     setShowThemeMenu(false);
+                    setShowLocaleMenu(false);
                   }}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-cosmos-surface/70 transition min-h-[44px]"
-                  title={`Logged in as ${user.name || user.email}`}
+                  title={t("header.loggedInAs", {
+                    name: user.name || user.email || t("header.userFallback"),
+                  })}
                 >
                   {user.image ? (
                     <img
                       src={user.image}
-                      alt={user.name || "User"}
+                      alt={user.name || t("header.userFallback")}
                       className="w-6 h-6 rounded-full border border-cosmos-borderLight shrink-0"
                     />
                   ) : (
@@ -768,7 +795,7 @@ export function KioskHeader({
                   <div className="absolute top-12 left-0 md:right-0 md:left-auto w-56 bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95">
                     <div className="px-3 py-2 border-b border-cosmos-border/60">
                       <span className="text-xs font-bold text-cosmos-text block truncate">
-                        {user.name || "User"}
+                        {user.name || t("header.userFallback")}
                       </span>
                       <span className="text-[10px] text-cosmos-muted block truncate">
                         {user.email}
@@ -783,7 +810,7 @@ export function KioskHeader({
                         className="w-full text-left mt-1 px-3 py-2 rounded-xl text-xs font-bold text-starlight hover:bg-cosmos-surface flex items-center gap-2 transition cursor-pointer min-h-[44px]"
                       >
                         <Plus className="w-3.5 h-3.5 text-starlight" />
-                        <span>+ Create New Galaxy</span>
+                        <span>{t("header.createNewGalaxy")}</span>
                       </button>
                     )}
                     <button
@@ -794,7 +821,7 @@ export function KioskHeader({
                       className="w-full text-left mt-1 px-3 py-2 rounded-xl text-xs font-bold text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 transition min-h-[44px] cursor-pointer"
                     >
                       <LogOut className="w-3.5 h-3.5" />
-                      <span>Sign Out</span>
+                      <span>{t("common.signOut")}</span>
                     </button>
                   </div>
                 )}
@@ -803,11 +830,11 @@ export function KioskHeader({
               <button
                 onClick={() => signIn("google")}
                 className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-xs font-bold text-cosmos-text transition min-h-[44px]"
-                title="Sign in with Google OAuth"
+                title={t("header.signInGoogleOAuth")}
               >
                 <LogIn className="w-3.5 h-3.5 text-starlight shrink-0" />
-                <span className="hidden sm:inline">Google Login</span>
-                <span className="sm:hidden text-xs">Login</span>
+                <span className="hidden sm:inline">{t("header.googleLogin")}</span>
+                <span className="sm:hidden text-xs">{t("header.loginShort")}</span>
               </button>
             )}
           </div>
@@ -815,6 +842,78 @@ export function KioskHeader({
 
         {/* Right group on Mobile Row 2: Ambient Quick Utilities (Critique 4.1: Borderless canvas buttons) */}
         <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 md:contents">
+          {/* Language Switcher Dropdown (Per-device EN / ES) */}
+          <div className="relative md:order-2 shrink-0">
+            <button
+              type="button"
+              data-testid="locale-switcher"
+              onClick={() => {
+                setShowLocaleMenu(!showLocaleMenu);
+                setShowThemeMenu(false);
+                setShowGalaxyMenu(false);
+                setShowUserMenu(false);
+              }}
+              title={`${t("common.language")}: ${activeLocaleOption.nativeName}`}
+              aria-label={t("common.switchLanguage")}
+              aria-expanded={showLocaleMenu}
+              className="px-2 py-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[48px] min-h-[48px] flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <Languages className="w-4 h-4 text-starlight shrink-0" />
+              <span className="text-[11px] font-mono font-extrabold text-cosmos-text">
+                {activeLocaleOption.shortLabel}
+              </span>
+            </button>
+
+            {showLocaleMenu && (
+              <div
+                data-testid="locale-switcher-menu"
+                className="absolute top-12 right-0 w-48 bg-cosmos-card border border-cosmos-borderLight rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95"
+              >
+                <div className="px-2.5 py-1.5 border-b border-cosmos-border/60 mb-1">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-cosmos-text block">
+                    {t("header.languageMenuTitle")}
+                  </span>
+                  <span className="text-[10px] text-cosmos-muted block">
+                    {t("header.languageMenuSubtitle")}
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  {LOCALE_OPTIONS.map((opt) => {
+                    const isSelected = locale === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        data-testid={`locale-option-${opt.id}`}
+                        onClick={() => handleSelectLocale(opt.id)}
+                        className={`w-full min-h-[48px] px-3 py-2 rounded-xl text-left text-xs font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
+                          isSelected
+                            ? "bg-cosmos-surface text-cosmos-text border border-starlight/60 shadow-sm"
+                            : "text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 border border-transparent"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span role="img" aria-hidden="true">
+                            {opt.flag}
+                          </span>
+                          <span>{opt.nativeName}</span>
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-mono text-cosmos-muted">
+                            {opt.shortLabel}
+                          </span>
+                          {isSelected && (
+                            <Check className="w-3.5 h-3.5 text-starlight shrink-0" />
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Theme Studio Picker Dropdown */}
           <div className="relative md:order-2 shrink-0">
             <button
@@ -823,9 +922,10 @@ export function KioskHeader({
                 setShowThemeMenu(!showThemeMenu);
                 setShowGalaxyMenu(false);
                 setShowUserMenu(false);
+                setShowLocaleMenu(false);
               }}
-              title={`Active Theme: ${activeThemeOption.name}. Click to switch palette.`}
-              aria-label="Open Theme Studio palette selector"
+              title={t("header.activeThemeTooltip", { name: activeThemeOption.name })}
+              aria-label={t("header.openThemeStudio")}
               className="px-2.5 py-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5"
             >
               <span className="text-sm leading-none select-none" role="img" aria-hidden="true">
@@ -869,13 +969,13 @@ export function KioskHeader({
           {onOpenExportModal && (
             <button
               onClick={onOpenExportModal}
-              title="Export Date Window to .ics (Google / Apple Calendar)"
-              aria-label="Export calendar events to .ics"
+              title={t("header.exportTooltip")}
+              aria-label={t("header.exportAria")}
               className="md:order-3 px-2.5 py-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5 shrink-0"
             >
               <Download className="w-4 h-4 text-cyan-400" />
               <span className="hidden xl:inline text-[11px] font-bold">
-                Export .ics
+                {t("header.exportLabel")}
               </span>
             </button>
           )}
@@ -884,13 +984,13 @@ export function KioskHeader({
           {onOpenImportModal && (
             <button
               onClick={onOpenImportModal}
-              title="Import .ics Calendar (Google / Apple / Outlook)"
-              aria-label="Import calendar events from .ics"
+              title={t("header.importTooltip")}
+              aria-label={t("header.importAria")}
               className="md:order-3 px-2.5 py-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5 shrink-0"
             >
               <Upload className="w-4 h-4 text-emerald-400" />
               <span className="hidden xl:inline text-[11px] font-bold">
-                Import .ics
+                {t("header.importLabel")}
               </span>
             </button>
           )}
@@ -898,8 +998,8 @@ export function KioskHeader({
           {/* What's New Changelog Info Button (Ambient borderless utility) */}
           <button
             onClick={() => setIsChangelogOpen(true)}
-            title="What's New / Latest Changelog"
-            aria-label="Open latest updates and changelog"
+            title={t("header.changelogTooltip")}
+            aria-label={t("header.changelogAria")}
             className="md:order-3 p-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0"
           >
             <Info className="w-4 h-4" />
@@ -913,12 +1013,12 @@ export function KioskHeader({
               onClick={onOpenKioskDisplayModal ?? toggleFullscreen}
               title={
                 isFullscreen
-                  ? "Display & Full Screen Settings (Full Screen Active)"
+                  ? t("header.displaySettingsFullscreen")
                   : isWakeLockActive
-                    ? "Display & Full Screen Settings (Keep Awake Active)"
-                    : "Display & Full Screen Settings"
+                    ? t("header.displaySettingsWakeLock")
+                    : t("header.displaySettingsDefault")
               }
-              aria-label="Open Display and Full Screen Settings"
+              aria-label={t("header.displaySettingsAria")}
               className={`relative md:order-4 p-2 rounded-lg transition min-w-[44px] min-h-[44px] md:min-w-[48px] md:min-h-[48px] flex items-center justify-center shrink-0 ${
                 isFullscreen
                   ? "text-starlight bg-cosmos-surface/70 hover:bg-cosmos-surface"
@@ -943,7 +1043,7 @@ export function KioskHeader({
           {!activeGalaxy.isEphemeral && (
             <button
               onClick={onToggleSleep}
-              title="Night Sleep Mode (OLED Protection)"
+              title={t("header.nightSleepTooltip")}
               className="md:order-5 p-2 rounded-lg text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface/60 transition min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0"
             >
               <Moon className="w-4 h-4" />

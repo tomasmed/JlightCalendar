@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { ActiveTab, AccessMode } from "./kiosk-header";
+import { useTranslation } from "@/lib/i18n";
 
 interface MobileNavBarProps {
   activeTab: ActiveTab;
@@ -23,12 +24,14 @@ export function MobileNavBar({
   accessMode,
   isEphemeral = false,
 }: MobileNavBarProps) {
+  const { t } = useTranslation();
+
   const allTabs: { id: ActiveTab; label: string; icon: React.ElementType }[] = [
-    { id: "calendar", label: "Calendar", icon: Calendar },
-    { id: "chores", label: "Chores", icon: CheckSquare },
-    { id: "meals", label: "Meals", icon: Utensils },
-    { id: "lists", label: "Lists", icon: ListTodo },
-    { id: "photos", label: "Photos", icon: ImageIcon },
+    { id: "calendar", label: t("nav.calendar"), icon: Calendar },
+    { id: "chores", label: t("nav.chores"), icon: CheckSquare },
+    { id: "meals", label: t("nav.meals"), icon: Utensils },
+    { id: "lists", label: t("nav.lists"), icon: ListTodo },
+    { id: "photos", label: t("nav.photos"), icon: ImageIcon },
   ];
 
   const tabs = isEphemeral

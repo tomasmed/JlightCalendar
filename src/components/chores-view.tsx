@@ -5,6 +5,7 @@ import { Star, CheckCircle, Circle, Plus, Sparkles, X, User, Trash2, Pencil } fr
 import { AccessMode } from "./kiosk-header";
 import { AgentProvenanceBadge } from "./agent-badge";
 import { adaptMemberColor, useActiveTheme } from "@/lib/theme";
+import { useTranslation } from "@/lib/i18n";
 
 interface ChoreItem {
   id: string;
@@ -34,6 +35,7 @@ interface ChoresViewProps {
 }
 
 export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
+  const { t } = useTranslation();
   const activeTheme = useActiveTheme();
   const [chores, setChores] = useState<ChoreItem[]>([]);
   const [members, setMembers] = useState<FamilyMember[]>([]);
@@ -196,7 +198,7 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
 
   const handleDeleteChore = async (choreId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!confirm("Are you sure you want to remove this chore?")) return;
+    if (!confirm(t("chores.confirmDelete"))) return;
     try {
       const res = await fetch(`/api/chores?choreId=${encodeURIComponent(choreId)}`, {
         method: "DELETE",
@@ -207,6 +209,21 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
     } catch (err) {
       console.error("Failed to delete chore:", err);
     }
+  };
+
+  const formatChoreFrequency = (chore: ChoreItem): string => {
+    const type = chore.recurrenceType?.toLowerCase();
+    const freq = chore.frequency?.toLowerCase();
+    if (type === "daily" || freq === "daily routine" || freq === "daily") {
+      return t("chores.dailyRoutine");
+    }
+    if (type === "weekly" || freq === "weekly routine" || freq === "weekly") {
+      return t("chores.weeklyRoutine");
+    }
+    if (type === "biweekly" || freq?.includes("2 weeks") || freq === "biweekly") {
+      return t("chores.biweeklyRoutine");
+    }
+    return chore.frequency;
   };
 
   const filteredChores = (
@@ -234,10 +251,10 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 className="text-lg sm:text-2xl md:text-3xl font-black text-cosmos-text truncate">
-              Daily Chores &amp; Routines
+              {t("chores.title")}
             </h2>
             <p className="text-[11px] sm:text-xs text-cosmos-muted hidden sm:block">
-              Check off tasks to earn reward stars!
+              {t("chores.subtitle")}
             </p>
           </div>
 
@@ -247,7 +264,7 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
               className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-xl theme-focus-pill font-bold text-xs transition min-h-[44px] shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Add Chore</span>
+              <span>{t("chores.addChore")}</span>
             </button>
           )}
         </div>
@@ -265,7 +282,7 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
                 : "bg-cosmos-surface border border-cosmos-border text-cosmos-muted hover:text-cosmos-text"
             }`}
           >
-            Everyone
+            {t("common.everyone")}
           </button>
           {members.map((m) => {
             const isSelected = selectedMemberId === m.id;
@@ -306,11 +323,11 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
       {/* Chores Grid / List */}
       <div className="flex-1 overflow-y-auto space-y-2.5 pt-2.5 pb-20 sm:pb-2 pr-1">
         {loading ? (
-          <div className="text-center py-12 text-cosmos-muted">Loading chores...</div>
+          <div className="text-center py-12 text-cosmos-muted">{t("chores.loading")}</div>
         ) : filteredChores.length === 0 ? (
           <div className="text-center py-12 text-cosmos-muted">
             <Sparkles className="w-8 h-8 mx-auto mb-2 text-starlight opacity-60" />
-            <p className="font-semibold text-sm">No chores found for this view!</p>
+            <p className="font-semibold text-sm">{t("chores.empty")}</p>
           </div>
         ) : (
           filteredChores.map((chore) => {
@@ -361,12 +378,12 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
                     <span>•</span>
                     {chore.frequency === "One-Time Task" || chore.recurrenceType === "one_time" ? (
                       <span className="px-1.5 py-0.5 rounded-md bg-cosmos-surface text-starlight-tension font-extrabold text-[10px] border border-cosmos-border">
-                        ⚡ One-Time
+                        {t("chores.oneTimeBadge")}
                       </span>
                     ) : (
-                      <span>{chore.frequency}</span>
+                      <span>{formatChoreFrequency(chore)}</span>
                     )}
-                    {chore.dueTime && <span>at {chore.dueTime}</span>}
+                    {chore.dueTime && <span>{t("chores.atTime", { time: chore.dueTime })}</span>}
                     <span className="sm:hidden inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-cosmos-surface border border-cosmos-border text-starlight-tension font-black text-[10px]">
                       <Star className="w-2.5 h-2.5 fill-current" />
                       <span>+{chore.points}</span>
@@ -386,7 +403,7 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
                   <button
                     type="button"
                     onClick={(e) => handleOpenEdit(chore, e)}
-                    title="Edit chore"
+                    title={t("chores.editChoreTooltip")}
                     className="p-2 sm:p-2.5 rounded-xl text-cosmos-muted hover:text-starlight hover:bg-cosmos-surface border border-transparent hover:border-cosmos-border transition min-w-[40px] sm:min-w-[44px] min-h-[40px] sm:min-h-[44px] flex items-center justify-center shrink-0 cursor-pointer"
                   >
                     <Pencil className="w-4 h-4" />
@@ -397,7 +414,7 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
                   <button
                     type="button"
                     onClick={(e) => handleDeleteChore(chore.id, e)}
-                    title="Delete chore"
+                    title={t("chores.deleteChoreTooltip")}
                     className="p-2 sm:p-2.5 rounded-xl text-cosmos-muted hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/30 transition min-w-[40px] sm:min-w-[44px] min-h-[40px] sm:min-h-[44px] flex items-center justify-center shrink-0 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -416,8 +433,8 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
           type="button"
           data-testid="mobile-add-chore-fab"
           onClick={handleOpenAdd}
-          aria-label="Add Chore"
-          title="Add Chore"
+          aria-label={t("chores.addChore")}
+          title={t("chores.addChore")}
           className="sm:hidden fixed bottom-20 right-4 z-30 w-14 h-14 rounded-2xl theme-focus-pill shadow-xl flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
         >
           <Plus className="w-6 h-6" />
@@ -430,7 +447,7 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
           <div className="bg-cosmos-card border border-cosmos-borderLight rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-cosmos-border">
               <h3 className="text-lg font-black text-white">
-                {editingChore ? "Edit Chore" : "Add New Chore"}
+                {editingChore ? t("chores.modalEditTitle") : t("chores.modalAddTitle")}
               </h3>
               <button
                 type="button"
@@ -447,12 +464,12 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
             <form onSubmit={handleSaveChore} className="space-y-4 py-4">
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">
-                  Chore Title
+                  {t("chores.choreTitleLabel")}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Put away laundry, Water plants..."
+                  placeholder={t("chores.choreTitlePlaceholder")}
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="w-full h-12 bg-cosmos-surface border border-cosmos-border rounded-xl px-4 text-white text-sm focus:outline-none focus:border-purple-500"
@@ -461,7 +478,7 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
 
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">
-                  Assign to Family Member
+                  {t("chores.assignToMember")}
                 </label>
                 <select
                   value={newMemberId}
@@ -479,40 +496,40 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-slate-300 block mb-1">
-                    Reward Stars
+                    {t("chores.rewardStars")}
                   </label>
                   <select
                     value={newPoints}
                     onChange={(e) => setNewPoints(Number(e.target.value))}
                     className="w-full h-12 bg-cosmos-surface border border-cosmos-border rounded-xl px-3 text-white text-sm focus:outline-none focus:border-purple-500"
                   >
-                    <option value={1} className="bg-cosmos-card">1 Star</option>
-                    <option value={2} className="bg-cosmos-card">2 Stars</option>
-                    <option value={3} className="bg-cosmos-card">3 Stars</option>
-                    <option value={5} className="bg-cosmos-card">5 Stars</option>
+                    <option value={1} className="bg-cosmos-card">{t("chores.star1")}</option>
+                    <option value={2} className="bg-cosmos-card">{t("chores.starsCount", { count: 2 })}</option>
+                    <option value={3} className="bg-cosmos-card">{t("chores.starsCount", { count: 3 })}</option>
+                    <option value={5} className="bg-cosmos-card">{t("chores.starsCount", { count: 5 })}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="text-xs font-bold text-slate-300 block mb-1">
-                    Frequency
+                    {t("chores.frequency")}
                   </label>
                   <select
                     value={newRecurrence}
                     onChange={(e) => setNewRecurrence(e.target.value)}
                     className="w-full h-12 bg-cosmos-surface border border-cosmos-border rounded-xl px-3 text-white text-sm focus:outline-none focus:border-purple-500 min-h-[48px]"
                   >
-                    <option value="daily" className="bg-cosmos-card">Daily</option>
-                    <option value="weekly" className="bg-cosmos-card">Weekly</option>
-                    <option value="biweekly" className="bg-cosmos-card">Every 2 Weeks (Biweekly)</option>
-                    <option value="one_time" className="bg-cosmos-card">One-Time (Non-repeating)</option>
+                    <option value="daily" className="bg-cosmos-card">{t("chores.freqDaily")}</option>
+                    <option value="weekly" className="bg-cosmos-card">{t("chores.freqWeekly")}</option>
+                    <option value="biweekly" className="bg-cosmos-card">{t("chores.freqBiweekly")}</option>
+                    <option value="one_time" className="bg-cosmos-card">{t("chores.freqOneTime")}</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">
-                  Due Time (Optional)
+                  {t("chores.dueTimeOptional")}
                 </label>
                 <input
                   type="time"
@@ -531,13 +548,13 @@ export function ChoresView({ accessMode, activeGalaxyId }: ChoresViewProps) {
                   }}
                   className="px-4 py-2.5 rounded-xl bg-cosmos-surface border border-cosmos-border text-xs font-bold text-slate-300 hover:text-white"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-xs font-bold text-white shadow-md cursor-pointer"
                 >
-                  {editingChore ? "Save Changes" : "Save Chore"}
+                  {editingChore ? t("common.saveChanges") : t("chores.saveChore")}
                 </button>
               </div>
             </form>

@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Moon, Sparkles } from "lucide-react";
+import { Moon } from "lucide-react";
+import { format } from "date-fns";
+import { useTranslation, getBcp47Locale } from "@/lib/i18n";
 
 interface NightSleepOverlayProps {
   isSleeping: boolean;
@@ -12,6 +14,7 @@ export function NightSleepOverlay({
   isSleeping,
   onWake,
 }: NightSleepOverlayProps) {
+  const { locale, t, dateLocale } = useTranslation();
   const [time, setTime] = useState("");
   const [date, setDate] = useState("");
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -22,15 +25,12 @@ export function NightSleepOverlay({
     const updateDateTime = () => {
       const now = new Date();
       setTime(
-        now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-      );
-      setDate(
-        now.toLocaleDateString([], {
-          weekday: "long",
-          month: "short",
-          day: "numeric",
+        now.toLocaleTimeString(getBcp47Locale(locale), {
+          hour: "numeric",
+          minute: "2-digit",
         })
       );
+      setDate(format(now, "EEEE, MMM d", { locale: dateLocale }));
     };
 
     updateDateTime();
@@ -47,7 +47,7 @@ export function NightSleepOverlay({
       clearInterval(interval);
       clearInterval(shiftInterval);
     };
-  }, [isSleeping]);
+  }, [isSleeping, locale, dateLocale]);
 
   if (!isSleeping) return null;
 
@@ -71,7 +71,7 @@ export function NightSleepOverlay({
           {date}
         </span>
         <span className="text-xs text-slate-600 mt-4">
-          Tap screen anywhere to wake
+          {t("nightSleep.tapToWake")}
         </span>
       </div>
     </div>

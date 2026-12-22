@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState } from "react";
 import {
   X,
@@ -9,6 +11,7 @@ import {
   Compass,
   Loader2,
 } from "lucide-react";
+import { useTranslation, TranslationKey } from "@/lib/i18n";
 
 interface CreateGalaxyModalProps {
   isOpen: boolean;
@@ -20,12 +23,12 @@ interface CreateGalaxyModalProps {
   }) => Promise<void>;
 }
 
-const GALAXY_ICONS = [
-  { id: "sparkles", icon: Sparkles, label: "Sparkles" },
-  { id: "globe", icon: Globe2, label: "Planet" },
-  { id: "rocket", icon: Rocket, label: "Rocket" },
-  { id: "heart", icon: Heart, label: "Heart" },
-  { id: "compass", icon: Compass, label: "Compass" },
+const GALAXY_ICONS: { id: string; icon: React.ElementType; labelKey: TranslationKey }[] = [
+  { id: "sparkles", icon: Sparkles, labelKey: "createGalaxy.iconSparkles" },
+  { id: "globe", icon: Globe2, labelKey: "createGalaxy.iconPlanet" },
+  { id: "rocket", icon: Rocket, labelKey: "createGalaxy.iconRocket" },
+  { id: "heart", icon: Heart, labelKey: "createGalaxy.iconHeart" },
+  { id: "compass", icon: Compass, labelKey: "createGalaxy.iconCompass" },
 ];
 
 export function CreateGalaxyModal({
@@ -33,6 +36,7 @@ export function CreateGalaxyModal({
   onClose,
   onCreateGalaxy,
 }: CreateGalaxyModalProps) {
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [theme, setTheme] = useState<
     "milky-way" | "andromeda" | "nebula" | "supernova"
@@ -59,7 +63,7 @@ export function CreateGalaxyModal({
       setIcon("sparkles");
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to launch galaxy.";
+      const msg = err instanceof Error ? err.message : t("createGalaxy.errorDefault");
       setError(msg);
     } finally {
       setIsSubmitting(false);
@@ -77,10 +81,10 @@ export function CreateGalaxyModal({
             </div>
             <div>
               <h2 className="text-xl font-black text-white tracking-wide">
-                Orbit New Galaxy
+                {t("createGalaxy.title")}
               </h2>
               <p className="text-xs text-slate-400">
-                Create a new shared calendar group or household
+                {t("createGalaxy.subtitle")}
               </p>
             </div>
           </div>
@@ -96,11 +100,11 @@ export function CreateGalaxyModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-              Galaxy Name
+              {t("createGalaxy.nameLabel")}
             </label>
             <input
               type="text"
-              placeholder="e.g. Grandparents & Extended, Kids Soccer Team"
+              placeholder={t("createGalaxy.namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full px-4 py-3 rounded-xl bg-cosmos-surface border border-cosmos-border text-white text-sm font-medium focus:outline-none focus:border-purple-500 min-h-[48px]"
@@ -110,7 +114,7 @@ export function CreateGalaxyModal({
 
           <div>
             <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-              Celestial Theme
+              {t("createGalaxy.themeLabel")}
             </label>
             <select
               value={theme}
@@ -125,16 +129,16 @@ export function CreateGalaxyModal({
               }
               className="w-full px-4 py-3 rounded-xl bg-cosmos-surface border border-cosmos-border text-white text-sm font-medium focus:outline-none focus:border-purple-500 min-h-[48px]"
             >
-              <option value="milky-way">Milky Way (Deep Blue & Violet)</option>
-              <option value="andromeda">Andromeda (Cosmic Cyan & Teal)</option>
-              <option value="nebula">Nebula (Glowing Fuchsia & Purple)</option>
-              <option value="supernova">Supernova (Starlight Gold & Amber)</option>
+              <option value="milky-way">{t("createGalaxy.themeMilkyWay")}</option>
+              <option value="andromeda">{t("createGalaxy.themeAndromeda")}</option>
+              <option value="nebula">{t("createGalaxy.themeNebula")}</option>
+              <option value="supernova">{t("createGalaxy.themeSupernova")}</option>
             </select>
           </div>
 
           <div>
             <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-              Galaxy Crest
+              {t("createGalaxy.crestLabel")}
             </label>
             <div className="flex items-center gap-2">
               {GALAXY_ICONS.map((item) => {
@@ -150,7 +154,7 @@ export function CreateGalaxyModal({
                         ? "bg-purple-600/30 border-purple-400 text-starlight shadow-md shadow-purple-500/20"
                         : "bg-cosmos-surface border-cosmos-border text-slate-400 hover:text-white"
                     }`}
-                    title={item.label}
+                    title={t(item.labelKey)}
                   >
                     <IconComponent className="w-5 h-5" />
                   </button>
@@ -171,7 +175,7 @@ export function CreateGalaxyModal({
               onClick={onClose}
               className="px-5 py-3 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover text-slate-300 text-sm font-bold border border-cosmos-border transition min-h-[48px] cursor-pointer"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
@@ -181,12 +185,12 @@ export function CreateGalaxyModal({
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Launching...</span>
+                  <span>{t("createGalaxy.launching")}</span>
                 </>
               ) : (
                 <>
                   <Plus className="w-4 h-4" />
-                  <span>Launch Galaxy</span>
+                  <span>{t("createGalaxy.launchButton")}</span>
                 </>
               )}
             </button>

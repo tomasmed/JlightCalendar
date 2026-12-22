@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Shield, User, Baby, X, Lock, CheckCircle2, AlertCircle } from "lucide-react";
 import { AccessMode } from "./kiosk-header";
+import { useTranslation } from "@/lib/i18n";
 
 interface ModeSwitcherModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export function ModeSwitcherModal({
   currentMode,
   onSelectMode,
 }: ModeSwitcherModalProps) {
+  const { t } = useTranslation();
   const [targetMode, setTargetMode] = useState<AccessMode>(currentMode);
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +49,7 @@ export function ModeSwitcherModal({
 
     if (requiresPin) {
       if (pin !== DEFAULT_PIN) {
-        setError("Invalid Parent PIN. (Default: 1234)");
+        setError(t("modeSwitcher.invalidPin"));
         return;
       }
     }
@@ -64,9 +66,9 @@ export function ModeSwitcherModal({
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-cosmos-border">
           <div>
-            <h2 className="text-xl font-bold text-white">Access Control Mode</h2>
+            <h2 className="text-xl font-bold text-white">{t("modeSwitcher.title")}</h2>
             <p className="text-xs text-slate-400">
-              Select who is currently using this wall display.
+              {t("modeSwitcher.subtitle")}
             </p>
           </div>
           <button
@@ -92,7 +94,7 @@ export function ModeSwitcherModal({
             }`}
           >
             <User className="w-6 h-6" />
-            <span className="text-xs font-bold">Standard</span>
+            <span className="text-xs font-bold">{t("modeSwitcher.standard")}</span>
           </button>
 
           {/* Kid */}
@@ -108,7 +110,7 @@ export function ModeSwitcherModal({
             }`}
           >
             <Baby className="w-6 h-6" />
-            <span className="text-xs font-bold">Kid Mode</span>
+            <span className="text-xs font-bold">{t("modeSwitcher.kidMode")}</span>
           </button>
 
           {/* Admin */}
@@ -124,7 +126,7 @@ export function ModeSwitcherModal({
             }`}
           >
             <Shield className="w-6 h-6" />
-            <span className="text-xs font-bold">Admin</span>
+            <span className="text-xs font-bold">{t("modeSwitcher.admin")}</span>
           </button>
         </div>
 
@@ -132,17 +134,20 @@ export function ModeSwitcherModal({
         <div className="bg-cosmos-void/80 p-3 rounded-xl border border-cosmos-border text-xs text-slate-300 mb-4">
           {targetMode === "standard" && (
             <span>
-              <strong className="text-starlight-cyan">Standard Mode:</strong> Everyday family view. Allows viewing schedules, checking chores, and adding grocery items.
+              <strong className="text-starlight-cyan">{t("modeSwitcher.standardTitle")}</strong>{" "}
+              {t("modeSwitcher.standardDesc")}
             </span>
           )}
           {targetMode === "kid" && (
             <span>
-              <strong className="text-purple-300">Kid Mode:</strong> Kiosk-safe mode. Kids can check off their own chores and view schedules. All editing and settings are locked.
+              <strong className="text-purple-300">{t("modeSwitcher.kidTitle")}</strong>{" "}
+              {t("modeSwitcher.kidDesc")}
             </span>
           )}
           {targetMode === "admin" && (
             <span>
-              <strong className="text-emerald-300">Admin Mode:</strong> Unlocks calendar sync settings, member profiles, and meal planning configurations.
+              <strong className="text-emerald-300">{t("modeSwitcher.adminTitle")}</strong>{" "}
+              {t("modeSwitcher.adminDesc")}
             </span>
           )}
         </div>
@@ -152,9 +157,9 @@ export function ModeSwitcherModal({
           <div className="space-y-3 mb-5">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span className="flex items-center gap-1.5 text-starlight">
-                <Lock className="w-3.5 h-3.5" /> Enter 4-Digit Parent PIN
+                <Lock className="w-3.5 h-3.5" /> {t("modeSwitcher.enterPin")}
               </span>
-              <span className="font-mono text-slate-500">Default: 1234</span>
+              <span className="font-mono text-slate-500">{t("modeSwitcher.defaultPin")}</span>
             </div>
 
             {/* PIN Display Dots */}
@@ -199,14 +204,14 @@ export function ModeSwitcherModal({
             onClick={onClose}
             className="flex-1 py-3 rounded-xl border border-cosmos-border font-medium text-slate-300 hover:bg-cosmos-surface transition text-sm"
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             onClick={() => handleApply(targetMode)}
             className="flex-1 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 font-bold text-white shadow-lg shadow-purple-500/25 transition text-sm flex items-center justify-center gap-2"
           >
             <CheckCircle2 className="w-4 h-4" />
-            Apply Mode
+            {t("modeSwitcher.applyMode")}
           </button>
         </div>
       </div>

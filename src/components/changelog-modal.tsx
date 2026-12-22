@@ -13,6 +13,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { CHANGELOG_HISTORY } from "@/lib/changelog";
+import { useTranslation } from "@/lib/i18n";
 
 interface ChangelogModalProps {
   isOpen: boolean;
@@ -20,7 +21,22 @@ interface ChangelogModalProps {
 }
 
 export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
+  const { t } = useTranslation();
+
   if (!isOpen) return null;
+
+  const translateCategory = (cat: "New" | "Delight" | "Improvement" | "Fix") => {
+    switch (cat) {
+      case "New":
+        return t("changelog.catNew");
+      case "Delight":
+        return t("changelog.catDelight");
+      case "Improvement":
+        return t("changelog.catImprovement");
+      case "Fix":
+        return t("changelog.catFix");
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
@@ -34,20 +50,20 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-xl font-black text-white tracking-wide">
-                  What&apos;s New in JlightCalendar
+                  {t("changelog.title")}
                 </h2>
                 <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-starlight/20 text-starlight border border-starlight/40">
-                  Changelog
+                  {t("changelog.badge")}
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                Latest updates, delightful seasonal themes, and family kiosk improvements
+                {t("changelog.subtitle")}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            aria-label="Close changelog modal"
+            aria-label={t("changelog.closeAria")}
             className="p-3 rounded-2xl bg-cosmos-surface hover:bg-cosmos-cardHover text-slate-400 hover:text-white border border-cosmos-border transition min-w-[48px] min-h-[48px] flex items-center justify-center"
           >
             <X className="w-5 h-5" />
@@ -98,7 +114,7 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
                       <span
                         className={`text-[9px] uppercase font-black px-1.5 py-0.5 rounded border shrink-0 mt-0.5 ${badgeColor}`}
                       >
-                        {h.category}
+                        {translateCategory(h.category)}
                       </span>
                       <span>{h.text}</span>
                     </li>
@@ -113,13 +129,13 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
         <div className="px-6 py-4 border-t border-cosmos-border bg-cosmos-deep/70 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <Shield className="w-4 h-4 text-starlight" />
-            <span>Built for family wall displays and modern browsers</span>
+            <span>{t("changelog.footerNote")}</span>
           </div>
           <button
             onClick={onClose}
             className="px-5 py-2.5 rounded-xl bg-starlight text-slate-950 hover:opacity-90 font-black text-xs transition shadow-md min-h-[48px] min-w-[80px]"
           >
-            Got it!
+            {t("changelog.gotIt")}
           </button>
         </div>
       </div>
