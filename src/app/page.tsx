@@ -637,7 +637,7 @@ export default function HomePage() {
 
       {/* Ephemeral Comet Status & Portability Banner */}
       {currentGalaxy?.isEphemeral && (
-        <div className="bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 border-b border-cyan-500/40 px-3 py-1.5 text-xs flex flex-wrap items-center justify-between gap-2 shrink-0 z-50">
+        <div className="bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 border-b border-cyan-500/40 px-3 py-1.5 text-xs flex flex-wrap items-center justify-between gap-2 shrink-0 z-40">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="flex items-center gap-1.5 text-cyan-300 font-extrabold text-[11px] sm:text-xs">
               <span>☄️ Ephemeral Comet</span>
@@ -727,7 +727,7 @@ export default function HomePage() {
 
       {/* Demo Mode Notice Banner (Only shown if unauthenticated user is previewing demo) */}
       {isDemoMode && !session?.user && (
-        <div className="bg-gradient-to-r from-purple-950 via-indigo-950 to-purple-950 border-b border-purple-500/40 px-3 py-1.5 text-center text-xs flex items-center justify-center gap-2 sm:gap-3 shrink-0 z-50">
+        <div className="bg-gradient-to-r from-purple-950 via-indigo-950 to-purple-950 border-b border-purple-500/40 px-3 py-1.5 text-center text-xs flex items-center justify-center gap-2 sm:gap-3 shrink-0 z-40">
           <span className="flex items-center gap-1.5 text-starlight font-bold text-[11px] sm:text-xs">
             <Sparkles className="w-3.5 h-3.5 text-starlight" />
             <span>Sandbox Demo Mode</span>

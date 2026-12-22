@@ -729,8 +729,19 @@ assert(
   spiritOverlayContent.includes('activeTheme !== "north-pole"') &&
     spiritOverlayContent.includes("pointer-events-none") &&
     spiritOverlayContent.includes('aria-hidden="true"') &&
+    spiritOverlayContent.includes("z-[45]") &&
     !spiritOverlayContent.includes("requestAnimationFrame"),
-  "ChristmasSpiritOverlay renders only for 'north-pole', uses pointer-events-none & aria-hidden, and avoids JS animation loops"
+  "ChristmasSpiritOverlay renders only for 'north-pole', uses pointer-events-none, aria-hidden, z-[45] garland, and avoids JS animation loops"
+);
+
+const homePageContent = fs.readFileSync(
+  path.join(process.cwd(), "src/app/page.tsx"),
+  "utf-8"
+);
+assert(
+  !homePageContent.includes("border-cyan-500/40 px-3 py-1.5 text-xs flex flex-wrap items-center justify-between gap-2 shrink-0 z-50") &&
+    !homePageContent.includes("border-purple-500/40 px-3 py-1.5 text-center text-xs flex items-center justify-center gap-2 sm:gap-3 shrink-0 z-50"),
+  "Ephemeral Comet and Sandbox Demo banners stay below z-[45] North Pole garland and z-50 NightSleepOverlay"
 );
 
 // Hue-preserving member color adaptation check
