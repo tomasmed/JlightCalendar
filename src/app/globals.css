@@ -192,6 +192,30 @@
   --scrollbar-thumb-hover: rgba(0, 255, 102, 0.85);
 }
 
+[data-theme="north-pole"] {
+  --background: #071511;
+  --foreground: #FFF7E8;
+  --cosmos-void: 7 21 17;
+  --cosmos-deep: 11 31 25;
+  --cosmos-surface: 17 43 35;
+  --cosmos-card: 22 54 44;
+  --cosmos-cardHover: 29 69 56;
+  --cosmos-border: 43 91 74;
+  --cosmos-borderLight: 68 130 107;
+  --cosmos-text: 255 247 232;
+  --cosmos-muted: 182 211 196;
+  --starlight-default: #FF2E43;
+  --accent-tension: #FFD166;
+  --focus-text: #FFF7E8;
+  --nmm-top-highlight: rgba(255, 209, 102, 0.34);
+  --scrollbar-thumb: rgba(68, 130, 107, 0.72);
+  --scrollbar-thumb-hover: rgba(255, 46, 67, 0.88);
+  --np-holly: #10B981;
+  --np-holly-glow: #2EE59D;
+  --np-frost: #7AE7FF;
+  --np-cream: #FFF7E8;
+}
+
 /* ============================================================================
    BASE SURFACE & ATMOSPHERE PHYSICS
    ============================================================================ */
@@ -355,4 +379,291 @@ html, body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
+}
+
+/* ============================================================================
+   NORTH POLE ("north-pole") — ALL-OUT CHRISTMAS SPIRIT OVERRIDES
+   Explicitly approved seasonal departure from minimalist restraint.
+   Strictly scoped to [data-theme="north-pole"] so other themes remain serene.
+   ============================================================================ */
+
+/* Festive Winter Wonderland multi-layered glow across body & main */
+[data-theme="north-pole"] body,
+[data-theme="north-pole"] main {
+  background-image:
+    radial-gradient(ellipse 72% 40% at 50% -10%, rgba(255, 209, 102, 0.22), transparent 68%),
+    radial-gradient(ellipse 52% 42% at 10% 8%, rgba(255, 46, 67, 0.19), transparent 62%),
+    radial-gradient(ellipse 56% 45% at 92% 16%, rgba(16, 185, 129, 0.20), transparent 64%),
+    radial-gradient(circle 180px at 14% 88%, rgba(255, 46, 67, 0.14), transparent 72%),
+    radial-gradient(circle 220px at 84% 84%, rgba(255, 209, 102, 0.13), transparent 74%),
+    radial-gradient(circle 140px at 56% 62%, rgba(122, 231, 255, 0.08), transparent 75%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Candy-cane diagonal stripe ribbon along top edge of Kiosk Header + golden tinsel bottom edge */
+[data-theme="north-pole"] header[data-testid="kiosk-header"] {
+  border-bottom-color: rgba(255, 209, 102, 0.38);
+  box-shadow:
+    0 2px 18px rgba(255, 46, 67, 0.16),
+    0 1px 0 rgba(255, 209, 102, 0.28);
+}
+
+[data-theme="north-pole"] header[data-testid="kiosk-header"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #E11D38 0px,
+    #E11D38 10px,
+    #FFF7E8 10px,
+    #FFF7E8 18px,
+    #10B981 18px,
+    #10B981 22px,
+    #FFF7E8 22px,
+    #FFF7E8 28px
+  );
+  background-size: 40px 40px;
+  opacity: 0.92;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Festive navigation rail with warm evergreen & golden border */
+[data-theme="north-pole"] header nav {
+  background-color: rgba(7, 21, 17, 0.85);
+  border-color: rgba(255, 209, 102, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 247, 232, 0.12);
+}
+
+/* All-Out Santa Crimson Focus Pill with crisp candy-cane top accent & golden/crimson glow */
+[data-theme="north-pole"] .theme-focus-pill {
+  background-image:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 247, 232, 0.88) 0px,
+      rgba(255, 247, 232, 0.88) 6px,
+      #E11D38 6px,
+      #E11D38 12px
+    ),
+    linear-gradient(180deg, #DC223B 0%, #A91329 100%);
+  background-size: 100% 3px, 100% 100%;
+  background-position: top left, top left;
+  background-repeat: no-repeat;
+  color: #FFF7E8;
+  border: 1px solid rgba(255, 209, 102, 0.72);
+  border-top-width: 1px;
+  box-shadow:
+    0 0 14px rgba(255, 46, 67, 0.38),
+    0 0 5px rgba(255, 209, 102, 0.32),
+    inset 0 -1px 0 rgba(120, 12, 28, 0.6);
+}
+
+[data-theme="north-pole"] .theme-focus-pill:hover {
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 18px rgba(255, 46, 67, 0.52),
+    0 0 8px rgba(255, 209, 102, 0.48);
+}
+
+/* Candy-cane trimmed Selected Calendar Cell with hearth glow */
+[data-theme="north-pole"] .theme-selected-cell {
+  background-image:
+    repeating-linear-gradient(
+      -45deg,
+      #E11D38 0px,
+      #E11D38 8px,
+      #FFF7E8 8px,
+      #FFF7E8 14px,
+      #10B981 14px,
+      #10B981 18px,
+      #FFF7E8 18px,
+      #FFF7E8 24px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 46, 67, 0.22) 0%,
+      rgba(22, 54, 44, 0.78) 55%,
+      rgba(11, 31, 25, 0.92) 100%
+    );
+  background-size: 100% 3px, 100% 100%;
+  background-position: bottom left, top left;
+  background-repeat: no-repeat;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 209, 102, 0.45),
+    inset 0 0 18px rgba(255, 209, 102, 0.08);
+}
+
+/* Glossy Santa-Red & Golden-Ring Ornament Today Badge */
+[data-theme="north-pole"] .theme-today-badge {
+  background: radial-gradient(circle at 32% 28%, #FF6B7A 0%, #E11D38 45%, #8F0D22 100%);
+  color: #FFF7E8;
+  border: 1.5px solid #FFD166;
+  box-shadow:
+    0 0 12px rgba(255, 46, 67, 0.58),
+    0 0 5px rgba(255, 209, 102, 0.78),
+    inset 0 1px 2px rgba(255, 247, 232, 0.55);
+  animation: np-ornament-pulse 3.4s ease-in-out infinite;
+}
+
+/* Warm golden tinsel top-edge sheen on elevated cards */
+[data-theme="north-pole"] .theme-card-nmm {
+  border-top-color: rgba(255, 209, 102, 0.36);
+  box-shadow: 0 -1px 0 rgba(255, 209, 102, 0.14);
+}
+
+/* Subtle golden starlight glow on Kiosk Clock & Main Calendar Date Heading */
+[data-theme="north-pole"] [data-testid="kiosk-clock-display"] > span:first-child {
+  color: #FFF7E8;
+  text-shadow:
+    0 0 12px rgba(255, 209, 102, 0.55),
+    0 0 24px rgba(255, 46, 67, 0.34);
+}
+
+[data-theme="north-pole"] [data-testid="kiosk-clock-display"] > span:last-child {
+  color: #FFD166;
+}
+
+[data-theme="north-pole"] [data-testid="calendar-toolbar-row-1"] h2 {
+  color: #FFF7E8;
+  text-shadow:
+    0 0 14px rgba(255, 209, 102, 0.44),
+    0 2px 0 rgba(7, 21, 17, 0.72);
+}
+
+/* Festive Fairy-Light Garland Bulbs */
+.np-bulb {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: top center;
+  will-change: opacity, filter;
+  animation: np-bulb-twinkle 2.8s ease-in-out infinite;
+}
+
+.np-bulb-cap {
+  width: 4px;
+  height: 3px;
+  border-radius: 1px 1px 0 0;
+  background-color: #1A3A2E;
+  border: 0.5px solid #356954;
+}
+
+.np-bulb-glass {
+  width: 5px;
+  height: 7px;
+  border-radius: 40% 40% 50% 50%;
+  margin-top: -0.5px;
+}
+
+@media (min-width: 640px) {
+  .np-bulb-cap {
+    width: 5px;
+    height: 4px;
+  }
+  .np-bulb-glass {
+    width: 7px;
+    height: 10px;
+  }
+}
+
+.np-bulb-crimson .np-bulb-glass {
+  background: radial-gradient(circle at 35% 32%, #FFD6DC 0%, #FF3B4E 55%, #B81126 100%);
+  box-shadow: 0 0 8px 2px rgba(255, 46, 67, 0.85), 0 0 18px 4px rgba(255, 46, 67, 0.42);
+}
+
+.np-bulb-gold .np-bulb-glass {
+  background: radial-gradient(circle at 35% 32%, #FFF9DE 0%, #FFD166 55%, #D98A00 100%);
+  box-shadow: 0 0 8px 2px rgba(255, 209, 102, 0.9), 0 0 18px 4px rgba(245, 158, 11, 0.45);
+}
+
+.np-bulb-emerald .np-bulb-glass {
+  background: radial-gradient(circle at 35% 32%, #D7FFF0 0%, #2EE59D 55%, #0B875B 100%);
+  box-shadow: 0 0 8px 2px rgba(46, 229, 157, 0.8), 0 0 18px 4px rgba(16, 185, 129, 0.42);
+}
+
+.np-bulb-frost .np-bulb-glass {
+  background: radial-gradient(circle at 35% 32%, #F0FCFF 0%, #7AE7FF 55%, #1E9AC4 100%);
+  box-shadow: 0 0 8px 2px rgba(122, 231, 255, 0.82), 0 0 18px 4px rgba(56, 189, 248, 0.42);
+}
+
+/* Pure-CSS GPU-Composited Falling Snowflakes */
+.np-snowflake {
+  position: absolute;
+  top: -16px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #FFF7E8 0%, rgba(216, 243, 255, 0.78) 65%, transparent 100%);
+  will-change: transform;
+  animation-name: np-snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.np-snowflake-crystal {
+  background: none;
+  color: #FFF7E8;
+  line-height: 1;
+  text-shadow: 0 0 6px rgba(122, 231, 255, 0.75);
+}
+
+@keyframes np-bulb-twinkle {
+  0%, 100% {
+    opacity: 0.72;
+    filter: brightness(0.92);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.28);
+  }
+}
+
+@keyframes np-snowfall {
+  0% {
+    transform: translate3d(0, -4vh, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--np-drift-x, 22px), 52vh, 0) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--np-drift-x, 22px) * -0.45), 108vh, 0) rotate(360deg);
+  }
+}
+
+@keyframes np-ornament-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 10px rgba(255, 46, 67, 0.52),
+      0 0 4px rgba(255, 209, 102, 0.68),
+      inset 0 1px 2px rgba(255, 247, 232, 0.5);
+  }
+  50% {
+    box-shadow:
+      0 0 16px rgba(255, 46, 67, 0.72),
+      0 0 8px rgba(255, 209, 102, 0.92),
+      inset 0 1px 2px rgba(255, 247, 232, 0.65);
+  }
+}
+
+/* Accessibility: Calm static holiday look for users preferring reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .np-bulb,
+  .np-snowflake,
+  [data-theme="north-pole"] .theme-today-badge {
+    animation: none !important;
+  }
+
+  .np-snowflake {
+    top: 12vh;
+    transform: none !important;
+    opacity: 0.25 !important;
+  }
+
+  .np-bulb {
+    opacity: 0.95 !important;
+  }
 }

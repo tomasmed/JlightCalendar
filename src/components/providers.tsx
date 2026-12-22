@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import { SessionProvider } from "next-auth/react";
 import { getSavedTheme, applyTheme } from "@/lib/theme";
+import { ChristmasSpiritOverlay } from "@/components/christmas-spirit-overlay";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -11,5 +12,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
     applyTheme(currentTheme);
   }, []);
 
-  return <SessionProvider>{children}</SessionProvider>;
+  return (
+    <SessionProvider>
+      <ChristmasSpiritOverlay />
+      {children}
+    </SessionProvider>
+  );
 }

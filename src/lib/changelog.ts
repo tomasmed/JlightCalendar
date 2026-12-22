@@ -11,10 +11,26 @@ export interface ChangelogItem {
 
 export const CHANGELOG_HISTORY: ChangelogItem[] = [
   {
+    version: "v0.10.2",
+    releaseDate: "December 2026",
+    title: "North Pole All-Out Christmas Spirit Theme",
+    badge: "Latest Release 🎅",
+    highlights: [
+      {
+        category: "Delight",
+        text: "North Pole (All-Out Holiday): A bold, celebratory companion to Nordic Yule under Archetype B (5 Creamy + 5 OSL palettes) featuring snowy pine nights, Santa crimson, tinsel gold, candy-cane trim, and glossy ornament Today badges.",
+      },
+      {
+        category: "New",
+        text: "Fairy-Light Garland & Falling Snow: Pure-CSS GPU-accelerated snowfall, twinkling top-edge C9 bulbs, and desktop holly sprigs — strictly non-blocking (pointer-events-none) and accessible with prefers-reduced-motion support.",
+      },
+    ],
+  },
+  {
     version: "v0.10.1",
     releaseDate: "December 2026",
     title: "Nordic Yule Winter Theme & Seasonal Rotation",
-    badge: "Latest Release 🎄",
+    badge: "Previous",
     highlights: [
       {
         category: "Delight",

@@ -53,9 +53,9 @@
 
 ## 5. Material Archetype Theme Studio & Hue-Preserving Member Colors
 
-- **9 Curated Palettes Across 2 Archetypes**:
-  - **Super Creamy (Matte PBT Keycaps)**: `mocha` (Default), `matcha`, `oat`, `latte` (Daylight), and `christmas` (Nordic Yule — seasonal evergreen charcoal & matte holly-red with subtle CSS-only fairy-light bokeh).
-  - **Cyberpunk OSL (Fluorescent Light-Spill)**: `over-volt-blue`, `yakuza-purple`, `red-dragon`, and `neon-green`.
+- **10 Curated Palettes Across 2 Archetypes**:
+  - **Super Creamy (Matte PBT Keycaps)**: `mocha` (Default), `matcha`, `oat`, `latte` (Daylight), and `christmas` (Nordic Yule — serene seasonal evergreen charcoal & matte holly-red with subtle CSS-only fairy-light bokeh).
+  - **Cyberpunk & Holiday OSL (Fluorescent Light-Spill)**: `over-volt-blue`, `yakuza-purple`, `red-dragon`, `neon-green`, and `north-pole` (North Pole — all-out Christmas spirit with deep snowy pine night, Santa crimson, tinsel gold, candy-cane trim, ornament today badge, twinkling fairy-light garland, corner holly sprigs, and pure-CSS falling snowfall respecting `prefers-reduced-motion`).
 - **Per-Device Persistence & Seasonal Migration**:
   - Stored in `localStorage` under `jlight_app_theme` (`milky-way` automatically aliases to `mocha`; retired seasonal `halloween` automatically migrates to `christmas`).
 - **Hue-Preserving Member Color Adaptation**:
