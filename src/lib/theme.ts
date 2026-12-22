@@ -13,7 +13,8 @@ export type AppTheme =
   | "over-volt-blue"
   | "yakuza-purple"
   | "red-dragon"
-  | "neon-green";
+  | "neon-green"
+  | "north-pole";
 
 export interface ThemePalette {
   canvas: string; // Mother Color / Abyss (70% recess)
@@ -248,6 +249,28 @@ export const THEME_OPTIONS: ThemeOption[] = [
       focusText: "#E2FFEE",
     },
   },
+  {
+    id: "north-pole",
+    name: "North Pole (All-Out Holiday)",
+    shortName: "North Pole",
+    emoji: "🎅",
+    archetype: "osl",
+    description: "All-out Christmas Eve spirit — deep snowy pine night, Santa crimson, glowing tinsel gold, holly emerald, fairy-light garland, candy-cane trim & falling snow",
+    palette: {
+      canvas: "#071511",
+      deep: "#0B1F19",
+      surface: "#112B23",
+      card: "#16362C",
+      cardHover: "#1D4538",
+      border: "#2B5B4A",
+      borderLight: "#44826B",
+      textPrimary: "#FFF7E8",
+      textMuted: "#B6D3C4",
+      accentPrimary: "#FF2E43",
+      accentTension: "#FFD166",
+      focusText: "#FFF7E8",
+    },
+  },
 ];
 
 const THEME_STORAGE_KEY = "jlight_app_theme";
@@ -456,7 +479,7 @@ function rgbToHex(r: number, g: number, b: number): string {
  *
  * - Creamy Dark (Mocha, Matcha, Oat, Nordic Yule): Matte PBT pastel dye with warm cream/mother-color glaze.
  * - Creamy Light (Latte): Rich ceramic/fountain-pen ink dye for high readability on crema tiles.
- * - Cyberpunk OSL: High-luminance fluorescent OSL edge pigment.
+ * - Archetype B (Cyberpunk & North Pole OSL): High-luminance fluorescent OSL edge pigment.
  */
 export function adaptMemberColor(
   rawHex: string | null | undefined,

@@ -627,8 +627,15 @@ const {
 } = require("../src/lib/theme");
 
 assert(
-  Array.isArray(THEME_OPTIONS) && THEME_OPTIONS.length === 9,
-  `THEME_OPTIONS exposes all 9 curated palettes (got ${THEME_OPTIONS?.length})`
+  Array.isArray(THEME_OPTIONS) && THEME_OPTIONS.length === 10,
+  `THEME_OPTIONS exposes all 10 curated palettes (got ${THEME_OPTIONS?.length})`
+);
+
+const creamyCount = THEME_OPTIONS.filter((t: { archetype: string }) => t.archetype === "creamy").length;
+const oslCount = THEME_OPTIONS.filter((t: { archetype: string }) => t.archetype === "osl").length;
+assert(
+  creamyCount === 5 && oslCount === 5,
+  `Theme Studio maintains a symmetric 5 Creamy + 5 OSL split (got ${creamyCount} + ${oslCount})`
 );
 
 const expectedThemes = [
@@ -641,6 +648,7 @@ const expectedThemes = [
   "yakuza-purple",
   "red-dragon",
   "neon-green",
+  "north-pole",
 ];
 for (const tid of expectedThemes) {
   const opt = getThemeOption(tid);
@@ -666,6 +674,12 @@ assert(
   "Nordic Yule ('christmas') uses Creamy Dark (Matte PBT) archetype"
 );
 
+const northPoleOpt = getThemeOption("north-pole");
+assert(
+  northPoleOpt.archetype === "osl" && !northPoleOpt.isLight && northPoleOpt.emoji === "🎅",
+  "North Pole ('north-pole') uses Archetype B (OSL) dark holiday archetype"
+);
+
 assert(
   resolveTheme("milky-way") === "mocha",
   "Legacy 'milky-way' theme ID gracefully aliases to 'mocha'"
@@ -673,6 +687,10 @@ assert(
 assert(
   resolveTheme("christmas") === "christmas",
   "'christmas' resolves to Nordic Yule Matte PBT theme"
+);
+assert(
+  resolveTheme("north-pole") === "north-pole",
+  "'north-pole' resolves to North Pole all-out holiday theme"
 );
 assert(
   resolveTheme("halloween") === "christmas",
@@ -691,6 +709,28 @@ assert(
   globalsCssContent.includes('[data-theme="christmas"]') &&
     globalsCssContent.includes('[data-theme="christmas"] body'),
   "globals.css defines Nordic Yule ('christmas') tokens and CSS-only bokeh atmosphere"
+);
+assert(
+  globalsCssContent.includes('[data-theme="north-pole"]') &&
+    globalsCssContent.includes('[data-theme="north-pole"] body') &&
+    globalsCssContent.includes('[data-theme="north-pole"] .theme-today-badge') &&
+    globalsCssContent.includes('[data-theme="north-pole"] .theme-focus-pill') &&
+    globalsCssContent.includes("@keyframes np-snowfall") &&
+    globalsCssContent.includes("@keyframes np-bulb-twinkle") &&
+    globalsCssContent.includes("prefers-reduced-motion: reduce"),
+  "globals.css defines North Pole ('north-pole') tokens, candy-cane/ornament styling, pure-CSS snow & garland animations, and prefers-reduced-motion fallback"
+);
+
+const spiritOverlayContent = fs.readFileSync(
+  path.join(process.cwd(), "src/components/christmas-spirit-overlay.tsx"),
+  "utf-8"
+);
+assert(
+  spiritOverlayContent.includes('activeTheme !== "north-pole"') &&
+    spiritOverlayContent.includes("pointer-events-none") &&
+    spiritOverlayContent.includes('aria-hidden="true"') &&
+    !spiritOverlayContent.includes("requestAnimationFrame"),
+  "ChristmasSpiritOverlay renders only for 'north-pole', uses pointer-events-none & aria-hidden, and avoids JS animation loops"
 );
 
 // Hue-preserving member color adaptation check
@@ -720,6 +760,7 @@ const rawHue = hexToHue(rawEmerald);
 
 const mochaGreen = adaptMemberColor(rawEmerald, "mocha");
 const christmasGreen = adaptMemberColor(rawEmerald, "christmas");
+const northPoleGreen = adaptMemberColor(rawEmerald, "north-pole");
 const latteGreen = adaptMemberColor(rawEmerald, "latte");
 const oslGreen = adaptMemberColor(rawEmerald, "over-volt-blue");
 
@@ -732,6 +773,10 @@ assert(
   `Creamy Dark ('christmas') preserves green semantic hue (${rawEmerald} -> ${christmasGreen})`
 );
 assert(
+  hueDistance(rawHue, hexToHue(northPoleGreen)) < 18,
+  `Holiday OSL ('north-pole') preserves green semantic hue (${rawEmerald} -> ${northPoleGreen})`
+);
+assert(
   hueDistance(rawHue, hexToHue(latteGreen)) < 18,
   `Creamy Daylight ('latte') preserves green semantic hue (${rawEmerald} -> ${latteGreen})`
 );
@@ -740,8 +785,11 @@ assert(
   `Cyberpunk OSL ('over-volt-blue') preserves green semantic hue (${rawEmerald} -> ${oslGreen})`
 );
 assert(
-  mochaGreen !== latteGreen && latteGreen !== oslGreen && christmasGreen !== oslGreen,
-  `Member color materiality adapts distinctly across Creamy Dark (${mochaGreen}, ${christmasGreen}), Daylight (${latteGreen}), and OSL (${oslGreen})`
+  mochaGreen !== latteGreen &&
+    latteGreen !== oslGreen &&
+    christmasGreen !== oslGreen &&
+    christmasGreen !== northPoleGreen,
+  `Member color materiality adapts distinctly across Creamy Dark (${mochaGreen}, ${christmasGreen}), Daylight (${latteGreen}), OSL (${oslGreen}), and North Pole (${northPoleGreen})`
 );
 
 console.log("\n====================================================");
