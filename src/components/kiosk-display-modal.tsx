@@ -16,6 +16,7 @@ import {
   IDLE_PHOTO_MINUTE_OPTIONS,
 } from "@/lib/kiosk-display";
 import { useFullscreen } from "@/lib/fullscreen";
+import { useTranslation } from "@/lib/i18n";
 
 interface KioskDisplayModalProps {
   isOpen: boolean;
@@ -36,6 +37,7 @@ export function KioskDisplayModal({
   wakeLockActive,
   isSleeping,
 }: KioskDisplayModalProps) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<KioskDisplaySettings>(settings);
   const {
     isSupported: isFullscreenSupported,
@@ -90,17 +92,17 @@ export function KioskDisplayModal({
                 id="kiosk-display-modal-title"
                 className="text-base font-extrabold text-cosmos-text"
               >
-                Kiosk Display Settings
+                {t("kioskDisplay.title")}
               </h2>
               <p className="text-[11px] text-cosmos-muted">
-                Saved locally on this device for wall tablets &amp; kiosks
+                {t("kioskDisplay.subtitle")}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close Kiosk Display Settings"
+            aria-label={t("kioskDisplay.closeAria")}
             className="p-2 rounded-xl text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface transition min-w-[44px] min-h-[44px] flex items-center justify-center"
           >
             <X className="w-5 h-5" />
@@ -119,17 +121,17 @@ export function KioskDisplayModal({
               )}
               <div>
                 <div className="text-sm font-bold text-cosmos-text flex items-center gap-2 flex-wrap">
-                  <span>Full Screen Mode</span>
+                  <span>{t("kioskDisplay.fullscreenTitle")}</span>
                   {isFullscreen && (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-starlight border border-purple-400/40">
-                      Active
+                      {t("common.active")}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-cosmos-muted mt-0.5">
                   {isFullscreenSupported
-                    ? "Hide browser tabs and address bar for a clean wall display."
-                    : "Use your browser's Add to Home Screen / Install App for fullscreen on this device."}
+                    ? t("kioskDisplay.fullscreenSupportedDesc")
+                    : t("kioskDisplay.fullscreenUnsupportedDesc")}
                 </p>
               </div>
             </div>
@@ -138,7 +140,11 @@ export function KioskDisplayModal({
                 type="button"
                 data-testid="fullscreen-toggle-button"
                 onClick={toggleFullscreen}
-                aria-label={isFullscreen ? "Exit full screen" : "Enter full screen"}
+                aria-label={
+                  isFullscreen
+                    ? t("kioskDisplay.exitFullscreenAria")
+                    : t("kioskDisplay.enterFullscreenAria")
+                }
                 aria-pressed={isFullscreen}
                 className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition min-h-[44px] shrink-0 ${
                   isFullscreen
@@ -149,12 +155,12 @@ export function KioskDisplayModal({
                 {isFullscreen ? (
                   <>
                     <Minimize className="w-3.5 h-3.5" />
-                    <span>Exit</span>
+                    <span>{t("common.exit")}</span>
                   </>
                 ) : (
                   <>
                     <Maximize className="w-3.5 h-3.5" />
-                    <span>Enter</span>
+                    <span>{t("common.enter")}</span>
                   </>
                 )}
               </button>
@@ -168,30 +174,29 @@ export function KioskDisplayModal({
                 <Sun className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
                 <div>
                   <div className="text-sm font-bold text-cosmos-text flex items-center gap-2 flex-wrap">
-                    <span>Keep Screen Awake</span>
+                    <span>{t("kioskDisplay.keepAwakeTitle")}</span>
                     {wakeLockSupported ? (
                       wakeLockActive ? (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                          Active
+                          {t("common.active")}
                         </span>
                       ) : isSleeping ? (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-                          Paused (Sleeping)
+                          {t("kioskDisplay.pausedSleeping")}
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/15 text-cosmos-muted border border-cosmos-border">
-                          Standby
+                          {t("kioskDisplay.standby")}
                         </span>
                       )
                     ) : (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                        Browser Unsupported
+                        {t("kioskDisplay.browserUnsupported")}
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-cosmos-muted mt-0.5">
-                    Prevents the tablet screen from turning off while the calendar is
-                    open. Automatically pauses during Night Sleep to save power.
+                    {t("kioskDisplay.keepAwakeDesc")}
                   </p>
                 </div>
               </div>
@@ -199,7 +204,7 @@ export function KioskDisplayModal({
                 type="button"
                 role="switch"
                 aria-checked={draft.keepAwakeEnabled}
-                aria-label="Toggle Keep Screen Awake"
+                aria-label={t("kioskDisplay.keepAwakeAria")}
                 onClick={() =>
                   setDraft((prev) => ({
                     ...prev,
@@ -228,11 +233,10 @@ export function KioskDisplayModal({
                 <ImageIcon className="w-4 h-4 text-cyan-400 mt-0.5 shrink-0" />
                 <div>
                   <div className="text-sm font-bold text-cosmos-text">
-                    Auto Photo Mode When Idle
+                    {t("kioskDisplay.autoPhotoTitle")}
                   </div>
                   <p className="text-xs text-cosmos-muted mt-0.5">
-                    Transitions to your Photo Screensaver after inactivity. Tap anywhere
-                    to return to the calendar.
+                    {t("kioskDisplay.autoPhotoDesc")}
                   </p>
                 </div>
               </div>
@@ -240,7 +244,7 @@ export function KioskDisplayModal({
                 type="button"
                 role="switch"
                 aria-checked={draft.idlePhotoEnabled}
-                aria-label="Toggle Auto Photo Mode When Idle"
+                aria-label={t("kioskDisplay.autoPhotoAria")}
                 onClick={() =>
                   setDraft((prev) => ({
                     ...prev,
@@ -264,7 +268,7 @@ export function KioskDisplayModal({
             {draft.idlePhotoEnabled && (
               <div className="space-y-1.5 pt-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-cosmos-muted">
-                  Idle Timeout
+                  {t("kioskDisplay.idleTimeout")}
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {IDLE_PHOTO_MINUTE_OPTIONS.map((mins) => {
@@ -298,18 +302,15 @@ export function KioskDisplayModal({
           <div className="p-3.5 rounded-xl bg-cosmos-card border border-cosmos-border/80 space-y-1.5 text-xs text-cosmos-muted">
             <div className="flex items-center gap-1.5 font-bold text-cosmos-text">
               <BatteryCharging className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Wall Tablet Tips</span>
+              <span>{t("kioskDisplay.wallTabletTips")}</span>
             </div>
             <p>
-              <strong className="text-cosmos-text">True Fullscreen PWA:</strong> In
-              Chrome on Android, tap <span className="font-mono">⋮ → Install app</span>{" "}
-              (or <span className="font-mono">Share → Add to Home Screen</span> in iPad
-              Safari) to launch without the address bar.
+              <strong className="text-cosmos-text">{t("kioskDisplay.tipPwaLabel")}</strong>{" "}
+              {t("kioskDisplay.tipPwaBody")}
             </p>
             <p>
-              <strong className="text-cosmos-text">Battery Longevity:</strong> Enable
-              your tablet&apos;s built-in 80% Battery Protection mode (or a smart plug
-              schedule) if mounted on power 24/7.
+              <strong className="text-cosmos-text">{t("kioskDisplay.tipBatteryLabel")}</strong>{" "}
+              {t("kioskDisplay.tipBatteryBody")}
             </p>
           </div>
         </div>
@@ -321,7 +322,7 @@ export function KioskDisplayModal({
             onClick={onClose}
             className="px-4 py-2 rounded-xl text-xs font-bold text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-surface transition min-h-[44px]"
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             type="button"
@@ -329,7 +330,7 @@ export function KioskDisplayModal({
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition shadow-sm min-h-[44px]"
           >
             <Check className="w-4 h-4" />
-            <span>Save Display Settings</span>
+            <span>{t("kioskDisplay.saveSettings")}</span>
           </button>
         </div>
       </div>

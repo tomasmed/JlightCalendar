@@ -5,6 +5,8 @@ import { Utensils, Plus, ShoppingCart, Check, Sparkles, User, X, Trash2 } from "
 import { AccessMode } from "./kiosk-header";
 import { AgentProvenanceBadge } from "./agent-badge";
 import { adaptMemberColor, useActiveTheme } from "@/lib/theme";
+import { format } from "date-fns";
+import { useTranslation, capitalizeFirst } from "@/lib/i18n";
 
 interface MealPlanItem {
   id: string;
@@ -32,6 +34,7 @@ interface MealsViewProps {
 }
 
 export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
+  const { t, dateLocale } = useTranslation();
   const activeTheme = useActiveTheme();
   const [meals, setMeals] = useState<MealPlanItem[]>([]);
   const [members, setMembers] = useState<FamilyMember[]>([]);
@@ -130,12 +133,20 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
       const [y, m, d] = dateStr.split("-").map(Number);
       const dt = new Date(y, m - 1, d);
       return {
-        dayName: dt.toLocaleDateString([], { weekday: "long" }),
-        dateFormatted: dt.toLocaleDateString([], { month: "short", day: "numeric" }),
+        dayName: capitalizeFirst(format(dt, "EEEE", { locale: dateLocale })),
+        dateFormatted: capitalizeFirst(format(dt, "MMM d", { locale: dateLocale })),
       };
     } catch {
       return { dayName: dateStr, dateFormatted: "" };
     }
+  };
+
+  const getMealTypeLabel = (mealType: string) => {
+    const normalized = mealType.toLowerCase();
+    if (normalized === "dinner") return t("meals.dinner");
+    if (normalized === "lunch") return t("meals.lunch");
+    if (normalized === "breakfast") return t("meals.breakfast");
+    return mealType;
   };
 
   return (
@@ -144,10 +155,10 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 md:pb-4 border-b border-cosmos-border">
         <div>
           <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-cosmos-text">
-            Weekly Meal Planner
+            {t("meals.title")}
           </h2>
           <p className="text-xs text-cosmos-muted">
-            Plan meals for the week, pick who&apos;s cooking, and add ingredients to the grocery list.
+            {t("meals.subtitle")}
           </p>
         </div>
 
@@ -157,7 +168,7 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl theme-focus-pill font-bold text-xs transition min-h-[44px] cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Meal</span>
+            <span>{t("meals.addMeal")}</span>
           </button>
         )}
       </div>
@@ -165,11 +176,11 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
       {/* Meals List */}
       <div className="flex-1 overflow-y-auto py-3 space-y-3 pr-1">
         {loading ? (
-          <div className="text-center py-12 text-cosmos-muted">Loading meals...</div>
+          <div className="text-center py-12 text-cosmos-muted">{t("meals.loading")}</div>
         ) : meals.length === 0 ? (
           <div className="text-center py-12 text-cosmos-muted">
             <Utensils className="w-8 h-8 mx-auto mb-2 text-starlight opacity-60" />
-            <p className="font-semibold text-sm">No meals scheduled yet!</p>
+            <p className="font-semibold text-sm">{t("meals.empty")}</p>
           </div>
         ) : (
           meals.map((meal) => {
@@ -201,7 +212,7 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
                 <div className="flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded bg-cosmos-surface text-starlight border border-cosmos-border">
-                      {meal.mealType}
+                      {getMealTypeLabel(meal.mealType)}
                     </span>
                     <span className="text-base font-bold text-cosmos-text">
                       {meal.title}
@@ -216,7 +227,7 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
                         }}
                       >
                         <User className="w-3 h-3" />
-                        <span>Chef: {meal.memberName}</span>
+                        <span>{t("meals.chefLabel", { name: meal.memberName })}</span>
                       </span>
                     )}
                     {meal.agent && (
@@ -243,18 +254,18 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
                       {isAdded ? (
                         <>
                           <Check className="w-4 h-4 text-emerald-400" />
-                          <span>Added to List!</span>
+                          <span>{t("meals.addedToList")}</span>
                         </>
                       ) : (
                         <>
                           <ShoppingCart className="w-4 h-4 text-starlight" />
-                          <span>+ Grocery List</span>
+                          <span>{t("meals.addToGroceryList")}</span>
                         </>
                       )}
                     </button>
                     <button
                       onClick={async () => {
-                        if (!confirm("Delete this meal plan?")) return;
+                        if (!confirm(t("meals.confirmDelete"))) return;
                         try {
                           const res = await fetch(`/api/meals?id=${encodeURIComponent(meal.id)}`, {
                             method: "DELETE",
@@ -265,7 +276,7 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
                         }
                       }}
                       className="p-2 rounded-xl text-cosmos-muted hover:text-rose-400 hover:bg-cosmos-surface min-h-[44px] min-w-[44px] flex items-center justify-center transition"
-                      title="Delete meal plan"
+                      title={t("meals.deleteMealTooltip")}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -282,7 +293,7 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
           <div className="bg-cosmos-card border border-cosmos-borderLight rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-cosmos-border">
-              <h3 className="text-lg font-black text-white">Add Meal Plan</h3>
+              <h3 className="text-lg font-black text-white">{t("meals.modalTitle")}</h3>
               <button
                 onClick={() => setIsAddModalOpen(false)}
                 className="p-2 rounded-xl text-slate-400 hover:text-white"
@@ -294,12 +305,12 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
             <form onSubmit={handleAddMeal} className="space-y-4 py-4">
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">
-                  Meal Title
+                  {t("meals.mealTitleLabel")}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Homemade Tacos, Spaghetti Bolognese..."
+                  placeholder={t("meals.mealTitlePlaceholder")}
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="w-full h-12 bg-cosmos-surface border border-cosmos-border rounded-xl px-4 text-white text-sm focus:outline-none focus:border-purple-500"
@@ -309,7 +320,7 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-slate-300 block mb-1">
-                    Date
+                    {t("meals.dateLabel")}
                   </label>
                   <input
                     type="date"
@@ -322,30 +333,30 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
 
                 <div>
                   <label className="text-xs font-bold text-slate-300 block mb-1">
-                    Meal Type
+                    {t("meals.mealTypeLabel")}
                   </label>
                   <select
                     value={newMealType}
                     onChange={(e) => setNewMealType(e.target.value)}
                     className="w-full h-12 bg-cosmos-surface border border-cosmos-border rounded-xl px-3 text-white text-xs font-bold focus:outline-none focus:border-purple-500"
                   >
-                    <option value="dinner" className="bg-cosmos-card">Dinner</option>
-                    <option value="lunch" className="bg-cosmos-card">Lunch</option>
-                    <option value="breakfast" className="bg-cosmos-card">Breakfast</option>
+                    <option value="dinner" className="bg-cosmos-card">{t("meals.dinner")}</option>
+                    <option value="lunch" className="bg-cosmos-card">{t("meals.lunch")}</option>
+                    <option value="breakfast" className="bg-cosmos-card">{t("meals.breakfast")}</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">
-                  Assigned Chef / Family Member
+                  {t("meals.assignedChefLabel")}
                 </label>
                 <select
                   value={newMemberId}
                   onChange={(e) => setNewMemberId(e.target.value)}
                   className="w-full h-12 bg-cosmos-surface border border-cosmos-border rounded-xl px-3 text-white text-sm focus:outline-none focus:border-purple-500"
                 >
-                  <option value="" className="bg-cosmos-card">None (Unassigned)</option>
+                  <option value="" className="bg-cosmos-card">{t("meals.unassigned")}</option>
                   {members.map((m) => (
                     <option key={m.id} value={m.id} className="bg-cosmos-card">
                       {m.name}
@@ -356,11 +367,11 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
 
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">
-                  Notes / Recipe Link
+                  {t("meals.notesLabel")}
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Side of asparagus, preheat oven to 400..."
+                  placeholder={t("meals.notesPlaceholder")}
                   value={newNotes}
                   onChange={(e) => setNewNotes(e.target.value)}
                   className="w-full h-12 bg-cosmos-surface border border-cosmos-border rounded-xl px-4 text-white text-sm focus:outline-none focus:border-purple-500"
@@ -373,13 +384,13 @@ export function MealsView({ accessMode, activeGalaxyId }: MealsViewProps) {
                   onClick={() => setIsAddModalOpen(false)}
                   className="px-4 py-2.5 rounded-xl bg-cosmos-surface border border-cosmos-border text-xs font-bold text-slate-300 hover:text-white"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-xs font-bold text-white shadow-md"
                 >
-                  Save Meal
+                  {t("meals.saveMeal")}
                 </button>
               </div>
             </form>

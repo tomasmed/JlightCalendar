@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { X, Sparkles, Globe2, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 interface JoinGalaxyModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export function JoinGalaxyModal({
   onGalaxyJoined,
   initialCode = "",
 }: JoinGalaxyModalProps) {
+  const { t } = useTranslation();
   const [code, setCode] = useState(initialCode);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,9 +51,9 @@ export function JoinGalaxyModal({
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || "Failed to join galaxy. Check the code and try again.");
+        setError(data.error || t("joinGalaxy.errorDefault"));
       } else {
-        setSuccessMessage(data.message || "Successfully connected to galaxy!");
+        setSuccessMessage(data.message || t("joinGalaxy.successDefault"));
         setTimeout(() => {
           if (data.galaxy?.id) {
             onGalaxyJoined(data.galaxy.id);
@@ -61,7 +63,7 @@ export function JoinGalaxyModal({
       }
     } catch (err) {
       console.error("Join galaxy error:", err);
-      setError("An unexpected error occurred while connecting to the galaxy.");
+      setError(t("joinGalaxy.unexpectedError"));
     } finally {
       setLoading(false);
     }
@@ -77,9 +79,9 @@ export function JoinGalaxyModal({
               <Globe2 className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-xl font-black text-white">Join a Galaxy</h3>
+              <h3 className="text-xl font-black text-white">{t("joinGalaxy.title")}</h3>
               <p className="text-xs text-slate-400">
-                Connect to a shared family or household orbit
+                {t("joinGalaxy.subtitle")}
               </p>
             </div>
           </div>
@@ -95,14 +97,14 @@ export function JoinGalaxyModal({
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
             <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2">
-              Galaxy Join Code
+              {t("joinGalaxy.codeLabel")}
             </label>
             <div className="relative">
               <input
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="e.g. GLX-8K9A-2M4N"
+                placeholder={t("joinGalaxy.codePlaceholder")}
                 maxLength={16}
                 className="w-full bg-cosmos-deep border border-cosmos-border rounded-xl px-4 py-3 text-lg font-mono font-bold text-white placeholder-slate-600 focus:outline-none focus:border-purple-500 uppercase tracking-wider min-h-[48px]"
                 autoFocus
@@ -110,7 +112,7 @@ export function JoinGalaxyModal({
               <Sparkles className="w-4 h-4 text-starlight absolute right-4 top-1/2 -translate-y-1/2 opacity-60" />
             </div>
             <p className="text-[11px] text-slate-400 mt-2">
-              Ask the owner or admin of the Galaxy for their unique join code (found in their Galaxy Switcher menu).
+              {t("joinGalaxy.helperText")}
             </p>
           </div>
 
@@ -135,7 +137,7 @@ export function JoinGalaxyModal({
               onClick={onClose}
               className="px-4 py-2.5 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover text-xs font-bold text-slate-300 transition min-h-[48px]"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
@@ -143,10 +145,10 @@ export function JoinGalaxyModal({
               className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 font-bold text-xs text-white shadow-lg shadow-purple-500/25 transition disabled:opacity-50 flex items-center gap-2 min-h-[48px]"
             >
               {loading ? (
-                <span>Connecting...</span>
+                <span>{t("joinGalaxy.connecting")}</span>
               ) : (
                 <>
-                  <span>Join Galaxy</span>
+                  <span>{t("joinGalaxy.joinButton")}</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}

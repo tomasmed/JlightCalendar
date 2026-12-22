@@ -88,6 +88,17 @@ import {
   buildJoinCallbackUrl,
   parseJoinIntentFromSearch,
 } from "./../src/lib/invite";
+import {
+  LOCALE_OPTIONS,
+  LOCALE_STORAGE_KEY,
+  DEFAULT_LOCALE,
+  TRANSLATIONS,
+  resolveLocale,
+  getLocaleOption,
+  getDateFnsLocale,
+  translate,
+  type TranslationKey,
+} from "./../src/lib/i18n";
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -485,8 +496,20 @@ assert(
   "KioskHeader theme picker reverts to localized absolute dropdown below button on desktop"
 );
 assert(
-  kioskHeaderSource.includes('aria-label="Close Theme Studio"'),
+  kioskHeaderSource.includes('aria-label={t("theme.closeThemeStudio")}') &&
+    TRANSLATIONS.en["theme.closeThemeStudio"] === "Close Theme Studio",
   "KioskHeader theme picker modal provides accessible close button"
+);
+assert(
+  kioskHeaderSource.includes('data-testid="galaxy-account-switcher"') &&
+    kioskHeaderSource.includes('data-testid="galaxy-account-section"') &&
+    !kioskHeaderSource.includes("showUserMenu"),
+  "KioskHeader consolidates Google Login / User Profile into the Galaxy & Account Hub dropdown to prevent mobile and desktop header clipping"
+);
+assert(
+  kioskHeaderSource.includes('data-testid="galaxy-picker-backdrop"') &&
+    kioskHeaderSource.includes('data-testid="locale-picker-backdrop"'),
+  "KioskHeader renders mobile-safe centered modal backdrops for both Galaxy Hub and Language Switcher to prevent viewport clipping"
 );
 
 console.log("\n====================================================");
@@ -1361,7 +1384,8 @@ assert(
     screensaverViewSource.includes("bg-cosmos-card") &&
     screensaverViewSource.includes("border-cosmos-border") &&
     screensaverViewSource.includes("theme-focus-pill") &&
-    screensaverViewSource.includes("Family Photo Frame"),
+    screensaverViewSource.includes('t("screensaver.title")') &&
+    TRANSLATIONS.en["screensaver.title"] === "Family Photo Frame",
   "ScreensaverView applies active theme tokens and humanized end-user copy to the photo frame modal"
 );
 
@@ -1611,7 +1635,8 @@ const eventModalSrc = fs.readFileSync(
 );
 assert(
   eventModalSrc.includes("event-end-date-input") &&
-    eventModalSrc.includes("Days Reserved"),
+    eventModalSrc.includes('t("eventModal.daysReserved"') &&
+    TRANSLATIONS.en["eventModal.daysReserved"].includes("Days Reserved"),
   "EventModal renders End Date picker and multi-day reserved badge for all-day events"
 );
 const calendarViewSrc = fs.readFileSync(
@@ -1951,6 +1976,147 @@ assert(
     parsedEmpty.cometCode === undefined &&
       parsedEmpty.galaxyJoinCode === undefined,
     "parseJoinIntentFromSearch returns empty intent when neither param is present"
+  );
+
+  // ---------------------------------------------------------------------------
+  // 20. Per-Device English / Spanish Localization (src/lib/i18n.ts)
+  // ---------------------------------------------------------------------------
+  console.log("\n🌐 [20] Testing English / Spanish Localization Engine (src/lib/i18n.ts)...");
+
+  assert(
+    LOCALE_OPTIONS.length === 2 &&
+      LOCALE_OPTIONS.some((opt) => opt.id === "en" && opt.shortLabel === "EN" && opt.nativeName === "English") &&
+      LOCALE_OPTIONS.some((opt) => opt.id === "es" && opt.shortLabel === "ES" && opt.nativeName === "Español"),
+    "LOCALE_OPTIONS exposes English (en) and Spanish (es) with short labels and native names"
+  );
+
+  assert(
+    LOCALE_STORAGE_KEY === "jlight_app_locale" && DEFAULT_LOCALE === "en",
+    "i18n persists per-device locale under jlight_app_locale with 'en' as default"
+  );
+
+  assert(
+    resolveLocale("en") === "en" &&
+      resolveLocale("en-US") === "en" &&
+      resolveLocale("EN_GB") === "en" &&
+      resolveLocale("es") === "es" &&
+      resolveLocale("es-MX") === "es" &&
+      resolveLocale("es-ES") === "es" &&
+      resolveLocale("es-419") === "es" &&
+      resolveLocale("ES_ar") === "es" &&
+      resolveLocale(null) === "en" &&
+      resolveLocale(undefined) === "en" &&
+      resolveLocale("") === "en" &&
+      resolveLocale("fr-FR") === "en",
+    "resolveLocale normalizes regional English/Spanish tags and falls back safely to 'en'"
+  );
+
+  assert(
+    getLocaleOption("en").id === "en" &&
+      getLocaleOption("es").id === "es" &&
+      getLocaleOption("es-MX").id === "es" &&
+      getLocaleOption("unknown").id === "en",
+    "getLocaleOption returns matching LocaleOption for normalized locale values"
+  );
+
+  assert(
+    getDateFnsLocale("en").code?.startsWith("en") === true &&
+      getDateFnsLocale("es").code?.startsWith("es") === true,
+    "getDateFnsLocale maps 'en' and 'es' to date-fns English and Spanish locales"
+  );
+
+  // 100% Dictionary Key Parity, Non-Empty Strings, and Matching {{placeholder}} Sets
+  const enKeys = Object.keys(TRANSLATIONS.en).sort() as TranslationKey[];
+  const esKeys = Object.keys(TRANSLATIONS.es).sort() as TranslationKey[];
+
+  assert(
+    enKeys.length > 0 && enKeys.length === esKeys.length,
+    `TRANSLATIONS.en (${enKeys.length}) and TRANSLATIONS.es (${esKeys.length}) contain the exact same number of keys`
+  );
+
+  const missingInEs = enKeys.filter((k) => !(k in TRANSLATIONS.es));
+  const extraInEs = esKeys.filter((k) => !(k in TRANSLATIONS.en));
+  assert(
+    missingInEs.length === 0 && extraInEs.length === 0,
+    `100% dictionary key parity between TRANSLATIONS.en and TRANSLATIONS.es (missing: ${missingInEs.join(", ") || "none"}, extra: ${extraInEs.join(", ") || "none"})`
+  );
+
+  const emptyEntries: string[] = [];
+  const placeholderMismatches: string[] = [];
+  const extractPlaceholders = (text: string): string[] => {
+    const matches = text.match(/\{\{\s*(\w+)\s*\}\}/g) || [];
+    return Array.from(
+      new Set(matches.map((m) => m.replace(/\{\{|\}\}/g, "").trim()))
+    ).sort();
+  };
+
+  for (const key of enKeys) {
+    const enVal = TRANSLATIONS.en[key];
+    const esVal = TRANSLATIONS.es[key];
+    if (typeof enVal !== "string" || enVal.trim().length === 0) {
+      emptyEntries.push(`en:${key}`);
+    }
+    if (typeof esVal !== "string" || esVal.trim().length === 0) {
+      emptyEntries.push(`es:${key}`);
+    }
+    const enPlaceholders = extractPlaceholders(enVal).join(",");
+    const esPlaceholders = extractPlaceholders(esVal).join(",");
+    if (enPlaceholders !== esPlaceholders) {
+      placeholderMismatches.push(
+        `${key} (en:[${enPlaceholders}] vs es:[${esPlaceholders}])`
+      );
+    }
+  }
+
+  assert(
+    emptyEntries.length === 0,
+    `All EN and ES translation strings are non-empty (empty: ${emptyEntries.join(", ") || "none"})`
+  );
+  assert(
+    placeholderMismatches.length === 0,
+    `All EN and ES translations share identical {{placeholder}} sets (mismatches: ${placeholderMismatches.join("; ") || "none"})`
+  );
+
+  // Interpolation verification in both English and Spanish
+  assert(
+    translate("en", "calendar.eventsCount", { count: 4 }) === "4 Events" &&
+      translate("es", "calendar.eventsCount", { count: 4 }) === "4 eventos" &&
+      translate("en", "eventModal.daysReserved", { count: 3 }) === "3 Days Reserved" &&
+      translate("es", "eventModal.daysReserved", { count: 3 }) === "3 días reservados" &&
+      translate("en", "screensaver.photoOfTotal", { current: 2, total: 10 }) === "Photo 2 of 10" &&
+      translate("es", "screensaver.photoOfTotal", { current: 2, total: 10 }) === "Foto 2 de 10",
+    "translate() interpolates {{param}} placeholders accurately in both English and Spanish"
+  );
+
+  // Static UI integration checks for Language Switchers & Boot Initialization
+  const providersSrc = fs.readFileSync(
+    path.resolve(__dirname, "../src/components/providers.tsx"),
+    "utf-8"
+  );
+  assert(
+    providersSrc.includes("getSavedLocale()") && providersSrc.includes("applyLocale("),
+    "Providers initializes saved per-device locale on mount via getSavedLocale() and applyLocale()"
+  );
+
+  const landingPageSrc = fs.readFileSync(
+    path.resolve(__dirname, "../src/components/landing-page.tsx"),
+    "utf-8"
+  );
+  assert(
+    kioskHeaderSource.includes('data-testid="locale-switcher"') &&
+      kioskHeaderSource.includes("locale-option-") &&
+      landingPageSrc.includes('data-testid="locale-switcher"') &&
+      landingPageSrc.includes("locale-option-"),
+    "Both KioskHeader and LandingPage expose accessible EN/ES language switchers"
+  );
+
+  const adr0020Path = path.resolve(
+    __dirname,
+    "../docs/adr/0020-client-i18n-en-es-localization.md"
+  );
+  assert(
+    fs.existsSync(adr0020Path),
+    "ADR 0020 (Client-Side EN/ES Localization) exists in docs/adr/"
   );
 
   console.log("\n✨ All unit and static guard tests passed successfully!");

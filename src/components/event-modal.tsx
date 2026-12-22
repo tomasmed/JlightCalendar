@@ -26,6 +26,7 @@ import {
   getEventEndDate,
   getEventSpanDays,
 } from "@/lib/recurrence";
+import { useTranslation, TranslationKey } from "@/lib/i18n";
 
 export interface CalendarEventData {
   id?: string;
@@ -73,6 +74,15 @@ const COLOR_PRESETS = [
   "#ef4444", // Red
 ];
 
+const RECURRENCE_LABEL_KEYS: Record<RecurrenceFrequency, TranslationKey> = {
+  none: "recurrence.none",
+  daily: "recurrence.daily",
+  weekday: "recurrence.weekday",
+  weekly: "recurrence.weekly",
+  biweekly: "recurrence.biweekly",
+  monthly: "recurrence.monthly",
+};
+
 export function EventModal({
   isOpen,
   onClose,
@@ -87,6 +97,7 @@ export function EventModal({
   onSaveEvent,
   onDeleteEvent,
 }: EventModalProps) {
+  const { t } = useTranslation();
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -254,7 +265,7 @@ export function EventModal({
       return;
     }
 
-    if (confirm("Are you sure you want to remove this event from the galaxy orbit?")) {
+    if (confirm(t("eventModal.confirmDeleteSingle"))) {
       setIsSubmitting(true);
       try {
         await onDeleteEvent(eventToEdit.id);
@@ -305,15 +316,15 @@ export function EventModal({
             <div>
               <h2 className="text-xl font-black text-white tracking-wide">
                 {isReadOnly
-                  ? "Event Details"
+                  ? t("eventModal.eventDetails")
                   : eventToEdit?.id
-                  ? "Edit Event"
-                  : "New Event"}
+                  ? t("eventModal.editEvent")
+                  : t("eventModal.newEvent")}
               </h2>
               <p className="text-xs text-slate-400">
                 {isReadOnly
-                  ? "Viewing event details"
-                  : "Pick who's going and choose a color"}
+                  ? t("eventModal.viewingDetails")
+                  : t("eventModal.pickWhosGoing")}
               </p>
             </div>
           </div>
@@ -330,12 +341,12 @@ export function EventModal({
           {/* Title */}
           <div>
             <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-              Event Title
+              {t("eventModal.eventTitle")}
             </label>
             <input
               type="text"
               disabled={isReadOnly}
-              placeholder="e.g. Java Vet Appointment 🐾, Soccer Match, Taco Night"
+              placeholder={t("eventModal.titlePlaceholder")}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full px-4 py-3 rounded-xl bg-cosmos-surface border border-cosmos-border text-white text-sm font-medium focus:outline-none focus:border-purple-500 disabled:opacity-60 min-h-[48px]"
@@ -359,13 +370,17 @@ export function EventModal({
                 }}
                 className="w-5 h-5 rounded-md accent-purple-600 cursor-pointer"
               />
-              <span className="text-xs font-bold text-white">All-Day Event</span>
+              <span className="text-xs font-bold text-white">
+                {t("eventModal.allDayEvent")}
+              </span>
             </label>
             {isAllDay && (
               <span className="text-[11px] font-extrabold text-purple-300 bg-purple-500/20 px-2.5 py-0.5 rounded-full border border-purple-500/30">
                 {getEventSpanDays(date, endDate || date) > 1
-                  ? `${getEventSpanDays(date, endDate || date)} Days Reserved`
-                  : "Spans Full Day"}
+                  ? t("eventModal.daysReserved", {
+                      count: getEventSpanDays(date, endDate || date),
+                    })
+                  : t("eventModal.spansFullDay")}
               </span>
             )}
           </div>
@@ -374,7 +389,7 @@ export function EventModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                {isAllDay ? "Start Date" : "Date"}
+                {isAllDay ? t("eventModal.startDate") : t("eventModal.date")}
               </label>
               <input
                 type="date"
@@ -396,7 +411,7 @@ export function EventModal({
               <div className="flex gap-2">
                 <div className="flex-1">
                   <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                    Start Time
+                    {t("eventModal.startTime")}
                   </label>
                   <input
                     type="time"
@@ -408,7 +423,7 @@ export function EventModal({
                 </div>
                 <div className="w-32">
                   <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                    Duration
+                    {t("eventModal.duration")}
                   </label>
                   <select
                     disabled={isReadOnly}
@@ -416,22 +431,24 @@ export function EventModal({
                     onChange={(e) => setDurationMinutes(Number(e.target.value))}
                     className="w-full px-3 py-3 rounded-xl bg-cosmos-surface border border-cosmos-border text-white text-sm font-medium focus:outline-none focus:border-purple-500 disabled:opacity-60 min-h-[48px]"
                   >
-                    <option value={15}>15 min</option>
-                    <option value={30}>30 min</option>
-                    <option value={45}>45 min</option>
-                    <option value={60}>1 hr</option>
-                    <option value={90}>1.5 hrs</option>
-                    <option value={120}>2 hrs</option>
-                    <option value={180}>3 hrs</option>
-                    <option value={240}>4 hrs</option>
-                    <option value={300}>5 hrs</option>
-                    <option value={360}>6 hrs</option>
-                    <option value={480}>8 hrs</option>
-                    <option value={600}>10 hrs</option>
-                    <option value={720}>12 hrs</option>
-                    <option value={1440}>24 hrs</option>
+                    <option value={15}>{t("eventModal.durationMinutes", { count: 15 })}</option>
+                    <option value={30}>{t("eventModal.durationMinutes", { count: 30 })}</option>
+                    <option value={45}>{t("eventModal.durationMinutes", { count: 45 })}</option>
+                    <option value={60}>{t("eventModal.duration1Hr")}</option>
+                    <option value={90}>{t("eventModal.duration1_5Hrs")}</option>
+                    <option value={120}>{t("eventModal.durationHrs", { count: 2 })}</option>
+                    <option value={180}>{t("eventModal.durationHrs", { count: 3 })}</option>
+                    <option value={240}>{t("eventModal.durationHrs", { count: 4 })}</option>
+                    <option value={300}>{t("eventModal.durationHrs", { count: 5 })}</option>
+                    <option value={360}>{t("eventModal.durationHrs", { count: 6 })}</option>
+                    <option value={480}>{t("eventModal.durationHrs", { count: 8 })}</option>
+                    <option value={600}>{t("eventModal.durationHrs", { count: 10 })}</option>
+                    <option value={720}>{t("eventModal.durationHrs", { count: 12 })}</option>
+                    <option value={1440}>{t("eventModal.durationHrs", { count: 24 })}</option>
                     {![15, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480, 600, 720, 1440].includes(durationMinutes) && (
-                      <option value={durationMinutes}>{durationMinutes} min</option>
+                      <option value={durationMinutes}>
+                        {t("eventModal.durationMinutes", { count: durationMinutes })}
+                      </option>
                     )}
                   </select>
                 </div>
@@ -439,7 +456,7 @@ export function EventModal({
             ) : (
               <div>
                 <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                  End Date (Inclusive)
+                  {t("eventModal.endDateInclusive")}
                 </label>
                 <input
                   type="date"
@@ -462,7 +479,7 @@ export function EventModal({
           <div>
             <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5 flex items-center gap-1.5">
               <Repeat className="w-3.5 h-3.5 text-purple-400" />
-              <span>Repeat / Recurrence</span>
+              <span>{t("eventModal.repeatRecurrence")}</span>
             </label>
             <select
               disabled={isReadOnly}
@@ -472,7 +489,7 @@ export function EventModal({
             >
               {RECURRENCE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(RECURRENCE_LABEL_KEYS[opt.value])}
                 </option>
               ))}
             </select>
@@ -482,14 +499,14 @@ export function EventModal({
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">
-                Who&apos;s Going
+                {t("eventModal.whosGoing")}
               </label>
               <span className="text-[10px] text-slate-400">
                 {selectedMemberIds.length === 0
-                  ? "🌟 Everyone"
+                  ? t("eventModal.everyoneStar")
                   : selectedMemberIds.length === 1
-                  ? "1 person selected"
-                  : `Shared event (${selectedMemberIds.length} people)`}
+                  ? t("eventModal.onePersonSelected")
+                  : t("eventModal.sharedEventPeople", { count: selectedMemberIds.length })}
               </span>
             </div>
 
@@ -509,7 +526,7 @@ export function EventModal({
                   className: "w-3.5 h-3.5",
                   style: { color: familyColor },
                 })}
-                <span>Everyone</span>
+                <span>{t("common.everyone")}</span>
               </button>
 
               {/* Individual Member Chips */}
@@ -551,14 +568,14 @@ export function EventModal({
           {/* Location */}
           <div>
             <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-              Location
+              {t("eventModal.location")}
             </label>
             <div className="relative">
               <MapPin className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
               <input
                 type="text"
                 disabled={isReadOnly}
-                placeholder="e.g. Healthy Paws Vet, Lincoln Elementary, Home"
+                placeholder={t("eventModal.locationPlaceholder")}
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 className="w-full pl-11 pr-4 py-3 rounded-xl bg-cosmos-surface border border-cosmos-border text-white text-sm font-medium focus:outline-none focus:border-purple-500 disabled:opacity-60 min-h-[48px]"
@@ -570,7 +587,7 @@ export function EventModal({
           {!isReadOnly && (
             <div>
               <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5">
-                Event Color
+                {t("eventModal.eventColor")}
               </label>
               <div className="flex items-center gap-2 flex-wrap">
                 {COLOR_PRESETS.map((preset) => (
@@ -600,7 +617,7 @@ export function EventModal({
                 className="px-4 py-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-black uppercase tracking-wider transition min-h-[48px] flex items-center justify-center gap-2"
               >
                 <Trash2 className="w-4 h-4" />
-                <span>Delete</span>
+                <span>{t("common.delete")}</span>
               </button>
             ) : (
               <div />
@@ -612,7 +629,7 @@ export function EventModal({
                 onClick={onClose}
                 className="flex-1 sm:flex-initial px-5 py-3 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover text-slate-300 text-sm font-bold border border-cosmos-border transition min-h-[48px] flex items-center justify-center"
               >
-                Cancel
+                {t("common.cancel")}
               </button>
               {!isReadOnly && (
                 <button
@@ -621,7 +638,7 @@ export function EventModal({
                   className="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-black text-sm tracking-wide shadow-lg shadow-purple-500/30 transition disabled:opacity-50 min-h-[48px] flex items-center justify-center gap-2"
                 >
                   <Check className="w-4 h-4" />
-                  <span>{isSubmitting ? "Saving..." : "Save Event"}</span>
+                  <span>{isSubmitting ? t("common.saving") : t("eventModal.saveEvent")}</span>
                 </button>
               )}
             </div>
@@ -638,15 +655,19 @@ export function EventModal({
                 <Trash2 className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-lg font-black text-white">Delete Recurring Event</h3>
-                <p className="text-xs text-slate-400">This event repeats on the calendar.</p>
+                <h3 className="text-lg font-black text-white">
+                  {t("eventModal.deleteRecurringTitle")}
+                </h3>
+                <p className="text-xs text-slate-400">
+                  {t("eventModal.deleteRecurringSubtitle")}
+                </p>
               </div>
             </div>
 
             <p className="text-sm text-slate-300">
-              Would you like to delete only this occurrence on{" "}
-              <strong className="text-white font-mono">{eventToEdit?.occurrenceDate || date}</strong>,
-              or remove the entire recurring series?
+              {t("eventModal.deleteRecurringPromptPrefix")}{" "}
+              <strong className="text-white font-mono">{eventToEdit?.occurrenceDate || date}</strong>
+              {t("eventModal.deleteRecurringPromptSuffix")}
             </p>
 
             <div className="space-y-2 pt-2">
@@ -656,8 +677,10 @@ export function EventModal({
                 onClick={handleConfirmDeleteSingleOccurrence}
                 className="w-full py-3 px-4 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-starlight text-sm font-bold transition flex items-center justify-between min-h-[48px]"
               >
-                <span>Just this one</span>
-                <span className="text-xs text-slate-400 font-normal">Delete single date</span>
+                <span>{t("eventModal.justThisOne")}</span>
+                <span className="text-xs text-slate-400 font-normal">
+                  {t("eventModal.deleteSingleDate")}
+                </span>
               </button>
 
               <button
@@ -666,8 +689,10 @@ export function EventModal({
                 onClick={handleConfirmDeleteWholeSeries}
                 className="w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-black transition flex items-center justify-between min-h-[48px] shadow-lg shadow-rose-600/30"
               >
-                <span>The whole series</span>
-                <span className="text-xs text-rose-200 font-normal">Delete all dates</span>
+                <span>{t("eventModal.wholeSeries")}</span>
+                <span className="text-xs text-rose-200 font-normal">
+                  {t("eventModal.deleteAllDates")}
+                </span>
               </button>
 
               <button
@@ -675,7 +700,7 @@ export function EventModal({
                 onClick={() => setShowDeleteChoice(false)}
                 className="w-full py-2.5 rounded-xl text-slate-400 hover:text-white text-xs font-bold transition min-h-[44px]"
               >
-                Cancel
+                {t("common.cancel")}
               </button>
             </div>
           </div>

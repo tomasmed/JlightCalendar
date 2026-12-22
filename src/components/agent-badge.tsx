@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { decodeStencil16ToGrid } from "@/lib/agent-types";
 import type { AgentBadgeInfo } from "@/lib/agent-types";
+import { useTranslation } from "@/lib/i18n";
 
 interface Stencil16IconProps {
   stencilMap?: string | null;
@@ -87,6 +88,8 @@ export function AgentProvenanceBadge({
   compact = false,
   className = "",
 }: AgentProvenanceBadgeProps) {
+  const { t } = useTranslation();
+
   if (!agent) return null;
 
   const isBuffed = agent.status === "revoked";
@@ -98,8 +101,10 @@ export function AgentProvenanceBadge({
       <span
         title={
           isBuffed
-            ? `Sprayed by ${agent.agentName} (Buffed ∅ / Revoked)`
-            : `Agent Envoy: ${agent.agentName}${agent.crew ? ` (${agent.crew})` : ""}`
+            ? t("agentBadge.buffedTitle", { name: agent.agentName })
+            : `${t("agentBadge.envoyTitle", { name: agent.agentName })}${
+                agent.crew ? ` (${agent.crew})` : ""
+              }`
         }
         className={`inline-flex items-center justify-center rounded px-1 text-[11px] font-mono leading-none ${
           isBuffed

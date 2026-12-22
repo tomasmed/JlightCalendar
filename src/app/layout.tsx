@@ -43,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark h-full" data-theme="mocha" data-archetype="creamy">
+    <html lang="en" className="dark h-full" data-theme="mocha" data-archetype="creamy" data-locale="en">
       <body className="h-full antialiased bg-cosmos-void text-cosmos-text selection:bg-starlight selection:text-starlight-focusText">
         <Providers>{children}</Providers>
         <Analytics />

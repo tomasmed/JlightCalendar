@@ -42,6 +42,8 @@ import {
   layoutSpanningWeekEvents,
 } from "@/lib/recurrence";
 import { adaptMemberColor, useActiveTheme, AppTheme } from "@/lib/theme";
+import { format } from "date-fns";
+import { useTranslation, capitalizeFirst } from "@/lib/i18n";
 
 export interface Member {
   id: string;
@@ -551,6 +553,7 @@ export function CalendarView({
   onUpdateInhabitant,
   onRemoveInhabitant,
 }: CalendarViewProps) {
+  const { locale, t, dateLocale } = useTranslation();
   const activeTheme = useActiveTheme();
   const [viewType, setViewType] = useState<"month" | "week" | "day" | "schedule">("week");
   const [selectedMemberId, setSelectedMemberId] = useState<string>("all");
@@ -607,11 +610,20 @@ export function CalendarView({
 
   const todayStr = toDateStr(todayDate);
 
-  const monthNames = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-  ];
-  const dayLabels = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  const monthNames = Array.from({ length: 12 }, (_, idx) =>
+    capitalizeFirst(format(new Date(2026, idx, 1), "MMMM", { locale: dateLocale }))
+  );
+  const shortMonthNames = Array.from({ length: 12 }, (_, idx) =>
+    capitalizeFirst(
+      format(new Date(2026, idx, 1), "MMM", { locale: dateLocale }).replace(/\.$/, "")
+    )
+  );
+  // Sunday (Jan 4, 2026) through Saturday (Jan 10, 2026)
+  const dayLabels = Array.from({ length: 7 }, (_, idx) =>
+    format(new Date(2026, 0, 4 + idx), "EEE", { locale: dateLocale })
+      .replace(/\.$/, "")
+      .toUpperCase()
+  );
 
   const isSolDemoGalaxy = activeGalaxyId === "galaxy_sol_family";
 
@@ -620,7 +632,7 @@ export function CalendarView({
   const memberList: Member[] = [
     {
       id: "all",
-      name: "Everyone",
+      name: t("common.everyone"),
       color: adaptMemberColor(familyColor || "#ef4444", activeTheme),
       avatarIcon: familyAvatar || "planet",
     },
@@ -861,7 +873,12 @@ export function CalendarView({
     currentMonth,
     currentDate.getDate() - currentDayOfWeek
   );
-  const weekDayLabels = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+  // Monday (Jan 5, 2026) through Sunday (Jan 11, 2026)
+  const weekDayLabels = Array.from({ length: 7 }, (_, idx) =>
+    format(new Date(2026, 0, 5 + idx), "EEE", { locale: dateLocale })
+      .replace(/\.$/, "")
+      .toUpperCase()
+  );
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(
       weekStart.getFullYear(),
@@ -873,12 +890,18 @@ export function CalendarView({
       date: d,
       dateStr,
       dayLabel: weekDayLabels[i],
-      shortStr: d.toLocaleDateString([], { month: "short", day: "numeric" }),
+      shortStr: capitalizeFirst(
+        format(d, "MMM d", { locale: dateLocale }).replace(/\.$/, "")
+      ),
       isToday: dateStr === todayStr,
     };
   });
 
-  const weekRangeTitle = `Week of ${weekDays[0].shortStr} – ${weekDays[6].shortStr}, ${weekDays[6].date.getFullYear()}`;
+  const weekRangeTitle = t("calendar.weekOf", {
+    start: weekDays[0].shortStr,
+    end: weekDays[6].shortStr,
+    year: weekDays[6].date.getFullYear(),
+  });
 
   const scrollToDayColumn = (dayIndex: number) => {
     if (!weekHorizontalScrollRef.current) return;
@@ -907,6 +930,15 @@ export function CalendarView({
   const isAllDayEvent = (e: CalendarEvent) =>
     Boolean(e.isAllDay || e.time?.toLowerCase() === "all day");
 
+  // Localized multi-day progress helper ("Day 2 of 4" / "Día 2 de 4")
+  const formatLocalizedProgress = (evt: CalendarEvent, dateStr: string): string | null => {
+    const raw = getMultiDayProgressLabel(evt, dateStr);
+    if (!raw) return null;
+    const match = raw.match(/Day\s+(\d+)\s+of\s+(\d+)/i);
+    if (!match) return raw;
+    return t("calendar.dayOfTotal", { current: match[1], total: match[2] });
+  };
+
   // Events for selected modal date (tablet/desktop) and mobile split-month agenda date
   const selectedDateEvents = selectedDayModal
     ? calendarEvents
@@ -922,12 +954,13 @@ export function CalendarView({
     try {
       const [y, m, d] = dateStr.split("-").map(Number);
       const date = new Date(y, m - 1, d);
-      return date.toLocaleDateString([], {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      });
+      return capitalizeFirst(
+        format(
+          date,
+          locale === "es" ? "EEEE, d 'de' MMMM 'de' yyyy" : "EEEE, MMMM d, yyyy",
+          { locale: dateLocale }
+        )
+      );
     } catch {
       return dateStr;
     }
@@ -937,12 +970,12 @@ export function CalendarView({
     try {
       const [y, m, d] = dateStr.split("-").map(Number);
       const date = new Date(y, m - 1, d);
-      const formatted = date.toLocaleDateString([], {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      });
-      return dateStr === todayStr ? `Today • ${formatted}` : formatted;
+      const formatted = capitalizeFirst(
+        format(date, "EEE, MMM d", { locale: dateLocale })
+      );
+      return dateStr === todayStr
+        ? t("calendar.todayDatePrefix", { date: formatted })
+        : formatted;
     } catch {
       return dateStr;
     }
@@ -1077,7 +1110,7 @@ export function CalendarView({
               <button
                 onClick={prevPeriod}
                 className="min-w-[36px] sm:min-w-[44px] min-h-[38px] sm:min-h-[44px] flex items-center justify-center rounded-xl bg-cosmos-surface border border-cosmos-border text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-cardHover transition cursor-pointer"
-                title="Previous (or Swipe Left)"
+                title={t("calendar.prevTooltip")}
               >
                 <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
@@ -1085,12 +1118,12 @@ export function CalendarView({
                 onClick={goToToday}
                 className="min-w-0 min-h-[38px] sm:min-h-[44px] px-2 sm:px-3 rounded-xl bg-cosmos-surface border border-cosmos-border text-[11px] sm:text-xs font-bold text-starlight hover:text-cosmos-text hover:bg-cosmos-cardHover transition cursor-pointer"
               >
-                Today
+                {t("common.today")}
               </button>
               <button
                 onClick={nextPeriod}
                 className="min-w-[36px] sm:min-w-[44px] min-h-[38px] sm:min-h-[44px] flex items-center justify-center rounded-xl bg-cosmos-surface border border-cosmos-border text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-cardHover transition cursor-pointer"
-                title="Next (or Swipe Right)"
+                title={t("calendar.nextTooltip")}
               >
                 <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
@@ -1105,15 +1138,11 @@ export function CalendarView({
                   <span className="hidden sm:inline">{weekRangeTitle}</span>
                 </>
               ) : viewType === "day" ? (
-                currentDate.toLocaleDateString([], {
-                  weekday: "short",
-                  month: "short",
-                  day: "numeric",
-                })
+                capitalizeFirst(format(currentDate, "EEE, MMM d", { locale: dateLocale }))
               ) : (
                 <>
                   <span className="sm:hidden">
-                    {monthNames[currentMonth].slice(0, 3)} {currentYear}
+                    {shortMonthNames[currentMonth]} {currentYear}
                   </span>
                   <span className="hidden sm:inline">
                     {monthNames[currentMonth]} {currentYear}
@@ -1124,7 +1153,7 @@ export function CalendarView({
 
             <span className="hidden lg:flex text-xs px-2.5 py-1 rounded-lg bg-cosmos-surface text-cosmos-muted font-mono font-bold border border-cosmos-border items-center gap-1 shrink-0">
               <Sparkles className="w-3 h-3 text-starlight" />
-              {filteredEvents.length} Events
+              {t("calendar.eventsCount", { count: filteredEvents.length })}
             </span>
           </div>
 
@@ -1135,7 +1164,7 @@ export function CalendarView({
                 <button
                   key={vt}
                   onClick={() => setViewType(vt)}
-                  className={`min-w-0 min-h-[36px] sm:min-h-[42px] px-2 sm:px-3 py-1 rounded-lg capitalize transition flex items-center justify-center ${
+                  className={`min-w-0 min-h-[36px] sm:min-h-[42px] px-2 sm:px-3 py-1 rounded-lg transition flex items-center justify-center ${
                     viewType === vt
                       ? "theme-focus-pill font-extrabold"
                       : "text-cosmos-muted hover:text-cosmos-text"
@@ -1143,11 +1172,15 @@ export function CalendarView({
                 >
                   {vt === "schedule" ? (
                     <>
-                      <span className="sm:hidden">List</span>
-                      <span className="hidden sm:inline">schedule</span>
+                      <span className="sm:hidden">{t("calendar.viewListShort")}</span>
+                      <span className="hidden sm:inline">{t("calendar.viewSchedule")}</span>
                     </>
+                  ) : vt === "month" ? (
+                    t("calendar.viewMonth")
+                  ) : vt === "week" ? (
+                    t("calendar.viewWeek")
                   ) : (
-                    vt
+                    t("calendar.viewDay")
                   )}
                 </button>
               ))}
@@ -1159,7 +1192,7 @@ export function CalendarView({
                 className="hidden sm:flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-xl theme-focus-pill font-extrabold text-xs transition min-h-[44px] cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add Event</span>
+                <span>{t("calendar.addEvent")}</span>
               </button>
             )}
           </div>
@@ -1210,11 +1243,11 @@ export function CalendarView({
           {accessMode !== "kid" && (
             <button
               onClick={() => setIsInhabitantsModalOpen(true)}
-              title="Add or edit people and colors"
+              title={t("calendar.peopleTooltip")}
               className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl border border-dashed border-cosmos-border text-cosmos-muted hover:text-starlight hover:border-starlight transition text-[11px] sm:text-xs font-bold flex items-center gap-1 min-h-[38px] sm:min-h-[44px] min-w-0 shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 text-starlight" />
-              <span>People</span>
+              <span>{t("calendar.people")}</span>
             </button>
           )}
         </div>
@@ -1308,7 +1341,7 @@ export function CalendarView({
 
                               {cell.isToday && (
                                 <span className="text-[9px] font-bold text-starlight uppercase tracking-tight hidden md:inline">
-                                  Today
+                                  {t("common.today")}
                                 </span>
                               )}
                             </div>
@@ -1377,7 +1410,7 @@ export function CalendarView({
                                   data-testid={`month-overflow-${cell.dateStr}`}
                                   className="text-[10px] font-extrabold text-starlight px-1"
                                 >
-                                  +{hiddenTotal} more
+                                  {t("calendar.moreOverflow", { count: hiddenTotal })}
                                 </span>
                               )}
                             </div>
@@ -1444,8 +1477,13 @@ export function CalendarView({
                                 onClick={(e) => handleOpenEditEvent(evt, e)}
                                 title={
                                   seg.isMultiDay
-                                    ? `${evt.title} (${seg.totalDays} days: ${evt.date} → ${getEventEndDate(evt)})`
-                                    : `${evt.title} (All Day)`
+                                    ? t("calendar.multiDayTooltip", {
+                                        title: evt.title,
+                                        days: seg.totalDays,
+                                        start: evt.date,
+                                        end: getEventEndDate(evt),
+                                      })
+                                    : t("calendar.allDayTooltip", { title: evt.title })
                                 }
                                 className={`pointer-events-auto h-[20px] px-1.5 text-[10px] md:text-[11px] font-bold truncate cursor-pointer transition hover:brightness-110 shadow-sm border flex items-center gap-1 text-cosmos-text ${
                                   seg.continuesFromPrev
@@ -1491,7 +1529,7 @@ export function CalendarView({
                                 <span className="truncate">{evt.title}</span>
                                 {seg.isMultiDay && !seg.continuesFromPrev && (
                                   <span className="ml-auto text-[9px] font-mono opacity-80 shrink-0">
-                                    {seg.totalDays}d
+                                    {t("calendar.daysShortSuffix", { count: seg.totalDays })}
                                   </span>
                                 )}
                                 {seg.continuesToNext && (
@@ -1524,7 +1562,9 @@ export function CalendarView({
                 </span>
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-cosmos-card text-starlight border border-cosmos-border shrink-0">
                   {mobileAgendaEvents.length}{" "}
-                  {mobileAgendaEvents.length === 1 ? "Event" : "Events"}
+                  {mobileAgendaEvents.length === 1
+                    ? t("calendar.eventSingular")
+                    : t("calendar.eventPlural")}
                 </span>
               </div>
 
@@ -1539,7 +1579,7 @@ export function CalendarView({
                   className="min-w-0 min-h-[34px] px-2.5 py-1 rounded-xl bg-cosmos-card hover:bg-cosmos-cardHover border border-cosmos-border text-[10px] font-bold text-cosmos-text flex items-center gap-1"
                 >
                   <Columns className="w-3 h-3 text-starlight" />
-                  <span>Day View</span>
+                  <span>{t("calendar.dayView")}</span>
                 </button>
               </div>
             </div>
@@ -1550,7 +1590,7 @@ export function CalendarView({
                 <div className="h-full min-h-[110px] flex flex-col items-center justify-center text-center py-4 px-3 text-cosmos-muted">
                   <CalendarIcon className="w-7 h-7 mb-1.5 opacity-40 text-starlight" />
                   <p className="text-xs font-bold text-cosmos-text">
-                    No events scheduled for this date
+                    {t("calendar.noEventsScheduled")}
                   </p>
                   {accessMode !== "kid" && (
                     <button
@@ -1559,7 +1599,7 @@ export function CalendarView({
                       className="mt-2 min-w-0 min-h-[38px] px-3.5 py-1.5 rounded-xl theme-focus-pill text-xs font-bold flex items-center gap-1.5 transition"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Add Event</span>
+                      <span>{t("calendar.addEvent")}</span>
                     </button>
                   )}
                 </div>
@@ -1573,8 +1613,9 @@ export function CalendarView({
                           .map((id) => memberList.find((m) => m.id === id)?.name || id)
                           .join(", ")
                       : evt.memberId
-                      ? memberList.find((m) => m.id === evt.memberId)?.name || "Everyone"
-                      : "🌟 Everyone";
+                      ? memberList.find((m) => m.id === evt.memberId)?.name || t("common.everyone")
+                      : t("eventModal.everyoneStar");
+                  const progressLabel = formatLocalizedProgress(evt, selectedAgendaDate);
 
                   return (
                     <div
@@ -1601,9 +1642,9 @@ export function CalendarView({
                           <span className="flex items-center gap-1">
                             <Clock className="w-3 h-3 text-cosmos-muted shrink-0" />
                             {evt.isAllDay
-                              ? getMultiDayProgressLabel(evt, selectedAgendaDate)
-                                ? `All Day · ${getMultiDayProgressLabel(evt, selectedAgendaDate)}`
-                                : "All Day"
+                              ? progressLabel
+                                ? `${t("common.allDay")} · ${progressLabel}`
+                                : t("common.allDay")
                               : `${evt.time} (${evt.duration})`}
                           </span>
                           {evt.location && (
@@ -1665,7 +1706,10 @@ export function CalendarView({
                       ? "bg-cosmos-card text-starlight border border-cosmos-borderLight"
                       : "bg-cosmos-card/40 text-cosmos-muted hover:text-cosmos-text"
                   }`}
-                  title={`View ${day.dayLabel} (${day.shortStr})`}
+                  title={t("calendar.viewDayTooltip", {
+                    day: day.dayLabel,
+                    date: day.shortStr,
+                  })}
                 >
                   <span className="text-[9px] font-bold uppercase">{day.dayLabel}</span>
                   <span className="text-xs font-black">{day.date.getDate()}</span>
@@ -1677,18 +1721,17 @@ export function CalendarView({
           <div className="flex-1 flex flex-col overflow-y-auto space-y-3 pr-2 pb-16 sm:pb-2">
             <div className="flex items-center justify-between pb-2">
               <h3 className="text-lg md:text-xl font-bold text-cosmos-text">
-                {currentDate.toLocaleDateString([], {
-                  weekday: "long",
-                  month: "short",
-                  day: "numeric",
-                })}{" "}
-                — Schedule
+                {t("calendar.scheduleHeading", {
+                  date: capitalizeFirst(
+                    format(currentDate, "EEEE, MMM d", { locale: dateLocale })
+                  ),
+                })}
               </h3>
               <button
                 onClick={() => setViewType("month")}
                 className="text-xs font-bold text-starlight hover:underline flex items-center gap-1 min-h-[44px]"
               >
-                <LayoutGrid className="w-3.5 h-3.5" /> Back to Month View
+                <LayoutGrid className="w-3.5 h-3.5" /> {t("calendar.backToMonthView")}
               </button>
             </div>
           {(() => {
@@ -1703,7 +1746,9 @@ export function CalendarView({
               return (
                 <div className="text-center py-12 text-cosmos-muted">
                   <CalendarIcon className="w-10 h-10 mx-auto mb-2 opacity-40 text-starlight" />
-                  <p className="text-sm font-semibold">No events scheduled for this date.</p>
+                  <p className="text-sm font-semibold">
+                    {t("calendar.noEventsScheduledPeriod")}
+                  </p>
                 </div>
               );
             }
@@ -1717,7 +1762,7 @@ export function CalendarView({
                     className="p-3 rounded-2xl bg-cosmos-surface/70 border border-cosmos-border space-y-2 shrink-0"
                   >
                     <span className="text-[10px] font-black uppercase tracking-widest text-starlight block">
-                      All-Day &amp; Reserved
+                      {t("calendar.allDayAndReserved")}
                     </span>
                     <div className="space-y-1.5">
                       {dayAllDayEvents.map((evt) => {
@@ -1728,7 +1773,7 @@ export function CalendarView({
                           activeTheme
                         );
                         const bgStyle = getEventBackgroundStyle(colors, "28");
-                        const progressLabel = getMultiDayProgressLabel(
+                        const progressLabel = formatLocalizedProgress(
                           evt,
                           currentDayStr
                         );
@@ -1738,8 +1783,8 @@ export function CalendarView({
                                 .map((id) => memberList.find((m) => m.id === id)?.name || id)
                                 .join(", ")
                             : evt.memberId
-                            ? memberList.find((m) => m.id === evt.memberId)?.name || "Everyone"
-                            : "🌟 Everyone";
+                            ? memberList.find((m) => m.id === evt.memberId)?.name || t("common.everyone")
+                            : t("eventModal.everyoneStar");
 
                         return (
                           <div
@@ -1789,8 +1834,8 @@ export function CalendarView({
                   const assignedNames = (evt.memberIds && evt.memberIds.length > 0)
                     ? evt.memberIds.map((id) => memberList.find((m) => m.id === id)?.name || id).join(", ")
                     : evt.memberId
-                    ? memberList.find((m) => m.id === evt.memberId)?.name || "Everyone"
-                    : "🌟 Everyone";
+                    ? memberList.find((m) => m.id === evt.memberId)?.name || t("common.everyone")
+                    : t("eventModal.everyoneStar");
 
                   return (
                     <div
@@ -1875,7 +1920,7 @@ export function CalendarView({
                     ? "theme-focus-pill font-black"
                     : "bg-cosmos-card/60 text-cosmos-muted hover:text-cosmos-text"
                 }`}
-                title={`Jump to ${day.dayLabel}`}
+                title={t("calendar.jumpToDayTooltip", { day: day.dayLabel })}
               >
                 <span className="text-[9px] font-bold uppercase">{day.dayLabel}</span>
                 <span className="text-xs font-black">{day.date.getDate()}</span>
@@ -1894,7 +1939,7 @@ export function CalendarView({
                 {/* Time Axis Placeholder / Header */}
                 <div className="sticky left-0 z-20 bg-cosmos-surface w-14 sm:w-16 md:w-20 shrink-0 border-r border-cosmos-border py-2 px-1 flex flex-col items-center justify-center text-[10px] text-cosmos-muted font-bold select-none">
                   <Clock className="w-3.5 h-3.5 text-starlight mb-0.5" />
-                  <span>TIME</span>
+                  <span>{t("calendar.timeAxis")}</span>
                 </div>
 
                 {/* 7 Day Column Headers (MON - SUN) */}
@@ -1908,7 +1953,7 @@ export function CalendarView({
                           ? "theme-selected-cell"
                           : "hover:bg-cosmos-cardHover/50 text-cosmos-text"
                       }`}
-                      title={`View ${day.shortStr} overview`}
+                      title={t("calendar.viewOverviewTooltip", { date: day.shortStr })}
                     >
                       <span
                         className={`text-[10px] sm:text-xs font-black tracking-wider uppercase ${
@@ -1929,7 +1974,7 @@ export function CalendarView({
                         </span>
                         {day.isToday && (
                           <span className="text-[9px] font-bold text-starlight uppercase tracking-tight hidden lg:inline">
-                            Today
+                            {t("common.today")}
                           </span>
                         )}
                       </div>
@@ -1949,8 +1994,8 @@ export function CalendarView({
 
                 return (
                   <div className="flex border-b border-cosmos-border bg-cosmos-surface/60 shrink-0">
-                    <div className="sticky left-0 z-20 bg-cosmos-surface w-14 sm:w-16 md:w-20 shrink-0 border-r border-cosmos-border py-1.5 px-1 flex items-center justify-center text-[9px] text-cosmos-muted font-extrabold tracking-tighter select-none">
-                      ALL DAY
+                    <div className="sticky left-0 z-20 bg-cosmos-surface w-14 sm:w-16 md:w-20 shrink-0 border-r border-cosmos-border py-1.5 px-1 flex items-center justify-center text-[9px] text-cosmos-muted font-extrabold tracking-tighter select-none text-center leading-tight">
+                      {t("calendar.allDayAxis")}
                     </div>
                     <div className="flex-1 relative min-h-[34px]">
                       {/* Faint background column dividers */}
@@ -2001,8 +2046,13 @@ export function CalendarView({
                               }}
                               title={
                                 seg.isMultiDay
-                                  ? `${evt.title} (${seg.totalDays} days: ${evt.date} → ${getEventEndDate(evt)})`
-                                  : `${evt.title} (All Day)`
+                                  ? t("calendar.multiDayTooltip", {
+                                      title: evt.title,
+                                      days: seg.totalDays,
+                                      start: evt.date,
+                                      end: getEventEndDate(evt),
+                                    })
+                                  : t("calendar.allDayTooltip", { title: evt.title })
                               }
                             >
                               {seg.continuesFromPrev && (
@@ -2031,7 +2081,7 @@ export function CalendarView({
                               <span className="truncate">{evt.title}</span>
                               {seg.isMultiDay && (
                                 <span className="ml-auto text-[9px] font-mono opacity-80 shrink-0">
-                                  {seg.totalDays}d
+                                  {t("calendar.daysShortSuffix", { count: seg.totalDays })}
                                 </span>
                               )}
                               {seg.continuesToNext && (
@@ -2091,8 +2141,11 @@ export function CalendarView({
                           className="border-b border-cosmos-border/20 relative group/slot cursor-pointer transition hover:bg-cosmos-surface/40"
                           title={
                             accessMode === "kid"
-                              ? `View ${day.shortStr} schedule`
-                              : `Schedule event on ${day.dayLabel} at ${h.label}`
+                              ? t("calendar.viewScheduleTooltip", { date: day.shortStr })
+                              : t("calendar.scheduleSlotTooltip", {
+                                  day: day.dayLabel,
+                                  time: h.label,
+                                })
                           }
                         >
                           {/* Subtle dashed half-hour divider */}
@@ -2206,8 +2259,8 @@ export function CalendarView({
                                     {(evt.memberIds && evt.memberIds.length > 0)
                                       ? evt.memberIds.map((id) => memberList.find((m) => m.id === id)?.name || id).join(", ")
                                       : evt.memberId
-                                      ? memberList.find((m) => m.id === evt.memberId)?.name || "Everyone"
-                                      : "🌟 Everyone"}
+                                      ? memberList.find((m) => m.id === evt.memberId)?.name || t("common.everyone")
+                                      : t("eventModal.everyoneStar")}
                                   </span>
                                 </span>
                               </div>
@@ -2235,8 +2288,8 @@ export function CalendarView({
             const assignedNames = (evt.memberIds && evt.memberIds.length > 0)
               ? evt.memberIds.map((id) => memberList.find((m) => m.id === id)?.name || id).join(", ")
               : evt.memberId
-              ? memberList.find((m) => m.id === evt.memberId)?.name || "Everyone"
-              : "🌟 Everyone";
+              ? memberList.find((m) => m.id === evt.memberId)?.name || t("common.everyone")
+              : t("eventModal.everyoneStar");
 
             return (
               <div
@@ -2276,8 +2329,12 @@ export function CalendarView({
                     </span>
                     <span className="text-xs text-cosmos-muted block">
                       {isMultiDayAllDayEvent(evt)
-                        ? `${evt.date} → ${getEventEndDate(evt)} • All Day (${getEventSpanDays(evt.date, getEventEndDate(evt))} days)`
-                        : `${evt.date} • ${evt.isAllDay ? "All Day" : `${evt.time} (${evt.duration})`}`}
+                        ? t("calendar.multiDayScheduleSpan", {
+                            start: evt.date,
+                            end: getEventEndDate(evt),
+                            days: getEventSpanDays(evt.date, getEventEndDate(evt)),
+                          })
+                        : `${evt.date} • ${evt.isAllDay ? t("common.allDay") : `${evt.time} (${evt.duration})`}`}
                     </span>
                   </div>
                 </div>
@@ -2304,7 +2361,7 @@ export function CalendarView({
             <div className="flex items-start justify-between pb-4 border-b border-cosmos-border">
               <div>
                 <span className="text-xs font-extrabold uppercase tracking-wider text-starlight">
-                  Day Overview
+                  {t("calendar.dayOverview")}
                 </span>
                 <h3 className="text-lg sm:text-2xl font-black text-cosmos-text">
                   {formatModalHeaderDate(selectedDayModal)}
@@ -2323,9 +2380,11 @@ export function CalendarView({
               {selectedDateEvents.length === 0 ? (
                 <div className="text-center py-8 text-cosmos-muted">
                   <CalendarIcon className="w-10 h-10 mx-auto mb-2 opacity-40 text-starlight" />
-                  <p className="text-sm font-semibold">No events scheduled for this date.</p>
+                  <p className="text-sm font-semibold">
+                    {t("calendar.noEventsScheduledPeriod")}
+                  </p>
                   <p className="text-xs text-cosmos-muted mt-1">
-                    Enjoy family free time or tap Add Event to schedule something!
+                    {t("calendar.enjoyFreeTime")}
                   </p>
                 </div>
               ) : (
@@ -2335,8 +2394,11 @@ export function CalendarView({
                   const assignedNames = (evt.memberIds && evt.memberIds.length > 0)
                     ? evt.memberIds.map((id) => memberList.find((m) => m.id === id)?.name || id).join(", ")
                     : evt.memberId
-                    ? memberList.find((m) => m.id === evt.memberId)?.name || "Everyone"
-                    : "🌟 Everyone";
+                    ? memberList.find((m) => m.id === evt.memberId)?.name || t("common.everyone")
+                    : t("eventModal.everyoneStar");
+                  const modalProgress = selectedDayModal
+                    ? formatLocalizedProgress(evt, selectedDayModal)
+                    : null;
 
                   return (
                     <div
@@ -2364,9 +2426,9 @@ export function CalendarView({
                           <span className="flex items-center gap-1">
                             <Clock className="w-3 h-3 text-cosmos-muted" />
                             {evt.isAllDay
-                              ? selectedDayModal && getMultiDayProgressLabel(evt, selectedDayModal)
-                                ? `All Day · ${getMultiDayProgressLabel(evt, selectedDayModal)}`
-                                : "All Day"
+                              ? modalProgress
+                                ? `${t("common.allDay")} · ${modalProgress}`
+                                : t("common.allDay")
                               : `${evt.time} (${evt.duration})`}
                           </span>
                           {evt.location && (
@@ -2405,7 +2467,7 @@ export function CalendarView({
                   className="px-3.5 py-2 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-xs font-bold text-cosmos-text transition flex items-center gap-1.5 min-h-[44px]"
                 >
                   <Columns className="w-3.5 h-3.5 text-starlight" />
-                  <span>View as Day</span>
+                  <span>{t("calendar.viewAsDay")}</span>
                 </button>
                 <button
                   onClick={() => {
@@ -2417,7 +2479,7 @@ export function CalendarView({
                   className="px-3.5 py-2 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-xs font-bold text-cosmos-text transition flex items-center gap-1.5 min-h-[44px]"
                 >
                   <LayoutGrid className="w-3.5 h-3.5 text-starlight-tension" />
-                  <span>View as Week</span>
+                  <span>{t("calendar.viewAsWeek")}</span>
                 </button>
               </div>
 
@@ -2431,7 +2493,7 @@ export function CalendarView({
                   className="px-4 py-2 rounded-xl theme-focus-pill font-bold text-xs transition flex items-center gap-1.5 min-h-[44px]"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add Event</span>
+                  <span>{t("calendar.addEvent")}</span>
                 </button>
               )}
             </div>
@@ -2454,8 +2516,8 @@ export function CalendarView({
               e
             )
           }
-          aria-label="Add Event"
-          title="Add Event"
+          aria-label={t("calendar.addEvent")}
+          title={t("calendar.addEvent")}
           className="sm:hidden fixed bottom-20 right-4 z-30 w-14 h-14 rounded-2xl theme-focus-pill shadow-xl flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
         >
           <Plus className="w-6 h-6" />

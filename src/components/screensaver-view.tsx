@@ -20,7 +20,9 @@ import {
 } from "lucide-react";
 import type { AccessMode } from "@/components/kiosk-header";
 import type { CalendarEventData } from "@/components/event-modal";
+import { format } from "date-fns";
 import { useActiveTheme } from "@/lib/theme";
+import { useTranslation, capitalizeFirst } from "@/lib/i18n";
 import {
   ScreensaverConfig,
   ResolvedPhotoItem,
@@ -71,6 +73,7 @@ export function ScreensaverView({
 }: ScreensaverViewProps) {
   // All React hooks declared unconditionally at the top
   const activeTheme = useActiveTheme();
+  const { t, locale, dateLocale } = useTranslation();
 
   // 1. Playback & Clock State
   const [config, setConfig] = useState<ScreensaverConfig>(DEFAULT_SCREENSAVER_CONFIG);
@@ -136,18 +139,22 @@ export function ScreensaverView({
     const { ev, start } = upcoming[0];
     const isToday = start.toDateString() === now.toDateString();
     const dayPrefix = isToday
-      ? "Today"
-      : start.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+      ? t("common.today")
+      : capitalizeFirst(
+          format(start, locale === "es" ? "EEE, d MMM" : "EEE, MMM d", {
+            locale: dateLocale,
+          })
+        );
     const timeLabel = ev.isAllDay
-      ? `${dayPrefix} • All Day`
-      : `${dayPrefix} • ${start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+      ? `${dayPrefix} • ${t("common.allDay")}`
+      : `${dayPrefix} • ${format(start, "p", { locale: dateLocale })}`;
 
     return {
       title: ev.title,
       location: ev.location,
       timeLabel,
     };
-  }, [events]);
+  }, [events, dateLocale, locale, t]);
 
   // Warm images into Browser CacheStorage (for Google Photos & Immich proxy URLs) & browser HTTP cache
   const warmPhotoCache = useCallback(
@@ -311,13 +318,13 @@ export function ScreensaverView({
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      setTime(now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+      setTime(format(now, "p", { locale: dateLocale }));
       setDate(
-        now.toLocaleDateString([], {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-        })
+        capitalizeFirst(
+          format(now, locale === "es" ? "EEEE, d 'de' MMMM" : "EEEE, MMMM d", {
+            locale: dateLocale,
+          })
+        )
       );
     };
     updateTime();
@@ -335,7 +342,7 @@ export function ScreensaverView({
       clearInterval(clockInterval);
       clearInterval(pixelInterval);
     };
-  }, []);
+  }, [dateLocale, locale]);
 
   // Trigger smooth crossfade to a target slide index
   const transitionToIndex = useCallback(
@@ -403,9 +410,7 @@ export function ScreensaverView({
       if (!res.ok) {
         setStatusBanner({
           type: "error",
-          message:
-            data.error ||
-            "Could not save your photo settings. Please check your link and try again.",
+          message: data.error || t("screensaver.saveErrorDefault"),
         });
         return;
       }
@@ -440,19 +445,18 @@ export function ScreensaverView({
       if (data.warning) {
         setStatusBanner({
           type: "warning",
-          message: `We saved your settings, but couldn't load that album yet: ${data.warning}`,
+          message: t("screensaver.saveWarningPrefix", { warning: data.warning }),
         });
       } else {
         setStatusBanner({
           type: "success",
-          message: `All set! Loaded ${list.length} photos for your family photo frame.`,
+          message: t("screensaver.saveSuccess", { count: list.length }),
         });
       }
     } catch (err: any) {
       setStatusBanner({
         type: "error",
-        message:
-          err?.message || "Could not connect right now. Please try again in a moment.",
+        message: err?.message || t("screensaver.connectionError"),
       });
     } finally {
       setIsSaving(false);
@@ -476,7 +480,7 @@ export function ScreensaverView({
     await loadScreensaverFeed(true);
     setStatusBanner({
       type: "success",
-      message: "Refreshed your album and checked for new photos!",
+      message: t("screensaver.refreshSuccess"),
     });
   };
 
@@ -535,7 +539,7 @@ export function ScreensaverView({
             <div className="relative z-10 w-full h-full flex items-center justify-center p-4 md:p-8">
               <img
                 src={src}
-                alt={item.caption || "Family memory"}
+                alt={item.caption || t("screensaver.familyMemoryAlt")}
                 referrerPolicy="no-referrer"
                 onLoad={(e) => {
                   const img = e.currentTarget;
@@ -556,7 +560,7 @@ export function ScreensaverView({
           /* Full-Bleed Landscape / Cover Presentation with Gentle Drift */
           <img
             src={src}
-            alt={item.caption || "Family memory"}
+            alt={item.caption || t("screensaver.familyMemoryAlt")}
             referrerPolicy="no-referrer"
             onLoad={(e) => {
               const img = e.currentTarget;
@@ -597,7 +601,7 @@ export function ScreensaverView({
           className="min-h-[48px] px-4 py-2 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-md text-slate-100 text-xs sm:text-sm font-semibold border border-white/15 flex items-center gap-2 transition shadow-lg cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Calendar</span>
+          <span>{t("screensaver.backToCalendar")}</span>
         </button>
 
         <div
@@ -610,7 +614,7 @@ export function ScreensaverView({
               <button
                 type="button"
                 onClick={() => transitionToIndex(photoIndex - 1)}
-                title="Previous photo"
+                title={t("screensaver.prevPhoto")}
                 className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-full text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -618,7 +622,11 @@ export function ScreensaverView({
               <button
                 type="button"
                 onClick={() => setIsPaused((p) => !p)}
-                title={isPaused ? "Resume slideshow" : "Pause slideshow"}
+                title={
+                  isPaused
+                    ? t("screensaver.resumeSlideshow")
+                    : t("screensaver.pauseSlideshow")
+                }
                 className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-full text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer"
               >
                 {isPaused ? (
@@ -630,7 +638,7 @@ export function ScreensaverView({
               <button
                 type="button"
                 onClick={() => transitionToIndex(photoIndex + 1)}
-                title="Next photo"
+                title={t("screensaver.nextPhoto")}
                 className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-full text-slate-200 hover:text-white hover:bg-white/10 transition cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -650,7 +658,7 @@ export function ScreensaverView({
               className="min-h-[48px] px-4 py-2 rounded-full bg-cosmos-card/90 hover:bg-cosmos-cardHover backdrop-blur-md text-cosmos-text text-xs sm:text-sm font-bold border border-cosmos-border flex items-center gap-2 transition shadow-lg cursor-pointer"
             >
               <Settings2 className="w-4 h-4 text-starlight" />
-              <span>Photo Album & Display</span>
+              <span>{t("screensaver.photoAlbumAndDisplay")}</span>
             </button>
           )}
         </div>
@@ -679,14 +687,17 @@ export function ScreensaverView({
             <span>
               {config.albumName ||
                 (activeSource === "google_photos"
-                  ? "Family Google Photos Album"
+                  ? t("screensaver.familyGooglePhotos")
                   : activeSource === "immich"
-                  ? "Family Immich Album"
-                  : "Sample Nature Photos")}
+                  ? t("screensaver.familyImmich")
+                  : t("screensaver.sampleNaturePhotos"))}
             </span>
             <span>•</span>
             <span>
-              Photo {photoIndex + 1} of {photos.length}
+              {t("screensaver.photoOfTotal", {
+                current: photoIndex + 1,
+                total: photos.length,
+              })}
             </span>
             {currentPhoto?.caption && (
               <>
@@ -706,7 +717,9 @@ export function ScreensaverView({
               <CloudSun className="w-6 h-6 text-amber-400" />
               <div>
                 <span className="text-lg font-bold">72°F</span>
-                <span className="text-xs text-slate-300 ml-2">Mostly Sunny</span>
+                <span className="text-xs text-slate-300 ml-2">
+                  {t("weather.mostlySunny")}
+                </span>
               </div>
             </div>
           )}
@@ -718,8 +731,10 @@ export function ScreensaverView({
               <div className="min-w-0">
                 <span className="text-xs font-semibold text-starlight uppercase tracking-wider block">
                   {nextUpcomingEvent
-                    ? `Coming Up • ${nextUpcomingEvent.timeLabel}`
-                    : "Family Schedule"}
+                    ? t("screensaver.comingUp", {
+                        time: nextUpcomingEvent.timeLabel,
+                      })
+                    : t("screensaver.familySchedule")}
                 </span>
                 <span className="text-sm font-bold truncate block">
                   {nextUpcomingEvent
@@ -728,9 +743,11 @@ export function ScreensaverView({
                           ? ` (${nextUpcomingEvent.location})`
                           : ""
                       }`
-                    : `No upcoming plans on ${
-                        activeGalaxyName || "your calendar"
-                      }`}
+                    : t("screensaver.noUpcomingPlans", {
+                        calendar:
+                          activeGalaxyName ||
+                          t("screensaver.yourCalendarFallback"),
+                      })}
                 </span>
               </div>
             </div>
@@ -759,17 +776,17 @@ export function ScreensaverView({
                 </div>
                 <div>
                   <h2 className="text-base sm:text-xl font-black text-cosmos-text">
-                    Family Photo Frame
+                    {t("screensaver.title")}
                   </h2>
                   <p className="text-xs sm:text-sm text-cosmos-muted">
-                    Choose an album of favorite memories to display when your calendar is resting.
+                    {t("screensaver.subtitle")}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(false)}
-                aria-label="Close photo frame settings"
+                aria-label={t("screensaver.closeSettingsAria")}
                 className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-2xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-cosmos-muted hover:text-cosmos-text transition shrink-0 cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -784,7 +801,7 @@ export function ScreensaverView({
               {/* 1. Source Provider Selector */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-cosmos-muted mb-2">
-                  1. Where are your family photos?
+                  {t("screensaver.step1Label")}
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {(
@@ -792,17 +809,17 @@ export function ScreensaverView({
                       {
                         id: "google_photos",
                         title: "Google Photos",
-                        subtitle: "Paste a shared album link",
+                        subtitle: t("screensaver.googlePhotosSubtitle"),
                       },
                       {
                         id: "immich",
                         title: "Immich",
-                        subtitle: "Your home photo album",
+                        subtitle: t("screensaver.immichSubtitle"),
                       },
                       {
                         id: "sample",
-                        title: "Sample Nature",
-                        subtitle: "Relaxing landscapes",
+                        title: t("screensaver.sampleNatureTitle"),
+                        subtitle: t("screensaver.sampleNatureSubtitle"),
                       },
                     ] as const
                   ).map((option) => {
@@ -838,7 +855,7 @@ export function ScreensaverView({
               {/* Album Title Input */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-cosmos-muted mb-1.5">
-                  Album Title (Shown in the corner of your screen)
+                  {t("screensaver.albumTitleLabel")}
                 </label>
                 <input
                   type="text"
@@ -849,7 +866,7 @@ export function ScreensaverView({
                       albumName: e.target.value,
                     }))
                   }
-                  placeholder="e.g., Summer Vacation or Our Family"
+                  placeholder={t("screensaver.albumTitlePlaceholder")}
                   className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-cosmos-surface border border-cosmos-border text-sm text-cosmos-text placeholder:text-cosmos-muted/60 focus:outline-none focus:border-starlight transition"
                 />
               </div>
@@ -859,7 +876,7 @@ export function ScreensaverView({
                 <div className="space-y-3 rounded-2xl bg-cosmos-deep/70 border border-cosmos-border p-4">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-starlight">
-                      Google Photos Shared Album Link
+                      {t("screensaver.googlePhotosLinkLabel")}
                     </span>
                     <button
                       type="button"
@@ -868,7 +885,9 @@ export function ScreensaverView({
                     >
                       <HelpCircle className="w-3.5 h-3.5" />
                       <span>
-                        {showSetupGuide ? "Hide Steps" : "Show Step-by-Step Help"}
+                        {showSetupGuide
+                          ? t("screensaver.hideSteps")
+                          : t("screensaver.showSteps")}
                       </span>
                     </button>
                   </div>
@@ -876,19 +895,12 @@ export function ScreensaverView({
                   {showSetupGuide && (
                     <div className="rounded-xl bg-starlight/10 border border-starlight/25 p-3.5 text-xs text-cosmos-text space-y-1.5">
                       <p className="font-bold text-starlight">
-                        How to connect a Google Photos album in 3 easy steps:
+                        {t("screensaver.googleGuideTitle")}
                       </p>
                       <ol className="list-decimal list-inside space-y-1 text-cosmos-text/90">
-                        <li>
-                          Open the <strong>Google Photos</strong> app on your phone (or visit{" "}
-                          <span className="underline">photos.google.com</span>) and pick the album you want to show.
-                        </li>
-                        <li>
-                          Tap <strong>Share</strong>, then tap <strong>Create link</strong> (or <strong>Copy link</strong>).
-                        </li>
-                        <li>
-                          Paste that link below! Any time you add new pictures to that album on your phone, they will automatically appear on your calendar.
-                        </li>
+                        <li>{t("screensaver.googleGuideStep1")}</li>
+                        <li>{t("screensaver.googleGuideStep2")}</li>
+                        <li>{t("screensaver.googleGuideStep3")}</li>
                       </ol>
                     </div>
                   )}
@@ -903,7 +915,7 @@ export function ScreensaverView({
                         googlePhotosShareUrl: e.target.value,
                       }))
                     }
-                    placeholder="Paste your link here (e.g., https://photos.app.goo.gl/...)"
+                    placeholder={t("screensaver.googleLinkPlaceholder")}
                     className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-cosmos-surface border border-cosmos-border text-sm text-cosmos-text placeholder:text-cosmos-muted/60 focus:outline-none focus:border-starlight transition"
                   />
                 </div>
@@ -914,7 +926,7 @@ export function ScreensaverView({
                 <div className="space-y-3 rounded-2xl bg-cosmos-deep/70 border border-cosmos-border p-4">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-starlight">
-                      Connect Your Immich Album
+                      {t("screensaver.immichHeader")}
                     </span>
                     <button
                       type="button"
@@ -923,7 +935,9 @@ export function ScreensaverView({
                     >
                       <HelpCircle className="w-3.5 h-3.5" />
                       <span>
-                        {showSetupGuide ? "Hide Steps" : "Show Step-by-Step Help"}
+                        {showSetupGuide
+                          ? t("screensaver.hideSteps")
+                          : t("screensaver.showSteps")}
                       </span>
                     </button>
                   </div>
@@ -931,25 +945,19 @@ export function ScreensaverView({
                   {showSetupGuide && (
                     <div className="rounded-xl bg-starlight/10 border border-starlight/25 p-3.5 text-xs text-cosmos-text space-y-1.5">
                       <p className="font-bold text-starlight">
-                        How to share an album from Immich:
+                        {t("screensaver.immichGuideTitle")}
                       </p>
                       <ol className="list-decimal list-inside space-y-1 text-cosmos-text/90">
-                        <li>
-                          Open your favorite album in <strong>Immich</strong> and click the <strong>Share</strong> button.
-                        </li>
-                        <li>
-                          Click <strong>Create Link</strong> and copy the link.
-                        </li>
-                        <li>
-                          Paste the shared link in the first box below!
-                        </li>
+                        <li>{t("screensaver.immichGuideStep1")}</li>
+                        <li>{t("screensaver.immichGuideStep2")}</li>
+                        <li>{t("screensaver.immichGuideStep3")}</li>
                       </ol>
                     </div>
                   )}
 
                   <div>
                     <label className="block text-xs font-semibold text-cosmos-text mb-1">
-                      Immich Shared Album Link (Easiest)
+                      {t("screensaver.immichShareLinkLabel")}
                     </label>
                     <input
                       type="url"
@@ -968,7 +976,7 @@ export function ScreensaverView({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div>
                       <label className="block text-xs font-semibold text-cosmos-muted mb-1">
-                        Or Immich Web Address (Optional)
+                        {t("screensaver.immichBaseUrlLabel")}
                       </label>
                       <input
                         type="url"
@@ -985,9 +993,11 @@ export function ScreensaverView({
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-cosmos-muted mb-1">
-                        Access Key{" "}
+                        {t("screensaver.immichAccessKeyLabel")}{" "}
                         {config.hasImmichApiKey && !clearImmichKey && (
-                          <span className="text-starlight">(Saved)</span>
+                          <span className="text-starlight">
+                            {t("screensaver.immichAccessKeySaved")}
+                          </span>
                         )}
                       </label>
                       <input
@@ -1002,8 +1012,8 @@ export function ScreensaverView({
                         }}
                         placeholder={
                           config.hasImmichApiKey && !clearImmichKey
-                            ? "•••••••• (Leave blank to keep)"
-                            : "Not needed if using a Shared Link"
+                            ? t("screensaver.immichKeyPlaceholderSaved")
+                            : t("screensaver.immichKeyPlaceholderEmpty")
                         }
                         className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-cosmos-surface border border-cosmos-border text-sm text-cosmos-text placeholder:text-cosmos-muted/60 focus:outline-none focus:border-starlight transition"
                       />
@@ -1016,7 +1026,7 @@ export function ScreensaverView({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-cosmos-muted mb-1.5">
-                    Number of Photos in Rotation
+                    {t("screensaver.maxPhotosLabel")}
                   </label>
                   <select
                     value={draftConfig.maxCachedPhotos}
@@ -1028,16 +1038,24 @@ export function ScreensaverView({
                     }
                     className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-cosmos-surface border border-cosmos-border text-sm text-cosmos-text focus:outline-none focus:border-starlight transition"
                   >
-                    <option value={10}>Up to 10 photos</option>
-                    <option value={15}>Up to 15 photos (Recommended)</option>
-                    <option value={25}>Up to 25 photos</option>
-                    <option value={50}>Up to 50 photos</option>
+                    <option value={10}>
+                      {t("screensaver.upToPhotos", { count: 10 })}
+                    </option>
+                    <option value={15}>
+                      {t("screensaver.upToPhotosRec", { count: 15 })}
+                    </option>
+                    <option value={25}>
+                      {t("screensaver.upToPhotos", { count: 25 })}
+                    </option>
+                    <option value={50}>
+                      {t("screensaver.upToPhotos", { count: 50 })}
+                    </option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-cosmos-muted mb-1.5">
-                    Time on Each Photo
+                    {t("screensaver.timePerPhotoLabel")}
                   </label>
                   <select
                     value={draftConfig.slideIntervalSeconds}
@@ -1049,16 +1067,22 @@ export function ScreensaverView({
                     }
                     className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-cosmos-surface border border-cosmos-border text-sm text-cosmos-text focus:outline-none focus:border-starlight transition"
                   >
-                    <option value={10}>10 seconds</option>
-                    <option value={15}>15 seconds (Recommended)</option>
-                    <option value={30}>30 seconds</option>
-                    <option value={60}>1 minute</option>
+                    <option value={10}>
+                      {t("screensaver.secondsOption", { count: 10 })}
+                    </option>
+                    <option value={15}>
+                      {t("screensaver.secondsOptionRec", { count: 15 })}
+                    </option>
+                    <option value={30}>
+                      {t("screensaver.secondsOption", { count: 30 })}
+                    </option>
+                    <option value={60}>{t("screensaver.oneMinute")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-cosmos-muted mb-1.5">
-                    Vertical Phone Photos
+                    {t("screensaver.verticalPhotosLabel")}
                   </label>
                   <select
                     value={draftConfig.portraitFillMode}
@@ -1070,18 +1094,14 @@ export function ScreensaverView({
                     }
                     className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-cosmos-surface border border-cosmos-border text-sm text-cosmos-text focus:outline-none focus:border-starlight transition"
                   >
-                    <option value="blur">
-                      Fit Entire Photo with Soft Blurred Sides (Recommended)
-                    </option>
-                    <option value="cover">
-                      Fill Entire Screen (May Crop Edges)
-                    </option>
+                    <option value="blur">{t("screensaver.portraitBlur")}</option>
+                    <option value="cover">{t("screensaver.portraitCover")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-cosmos-muted mb-1.5">
-                    Photo Transition Style
+                    {t("screensaver.transitionStyleLabel")}
                   </label>
                   <select
                     value={draftConfig.transitionDurationMs}
@@ -1093,9 +1113,15 @@ export function ScreensaverView({
                     }
                     className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-cosmos-surface border border-cosmos-border text-sm text-cosmos-text focus:outline-none focus:border-starlight transition"
                   >
-                    <option value={1500}>Normal Fade</option>
-                    <option value={2500}>Slow, Gentle Fade (Recommended)</option>
-                    <option value={4000}>Extra-Slow Relaxing Fade</option>
+                    <option value={1500}>
+                      {t("screensaver.transitionNormal")}
+                    </option>
+                    <option value={2500}>
+                      {t("screensaver.transitionSlow")}
+                    </option>
+                    <option value={4000}>
+                      {t("screensaver.transitionExtraSlow")}
+                    </option>
                   </select>
                 </div>
               </div>
@@ -1104,7 +1130,7 @@ export function ScreensaverView({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-2xl bg-cosmos-deep/60 border border-cosmos-border p-4">
                 <div>
                   <div className="flex items-center justify-between text-xs font-bold text-cosmos-text mb-1.5">
-                    <span>Photo Brightness</span>
+                    <span>{t("screensaver.photoBrightness")}</span>
                     <span className="text-starlight">
                       {draftConfig.brightnessPercent}%
                     </span>
@@ -1128,10 +1154,13 @@ export function ScreensaverView({
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
-                      { key: "shuffle", label: "Shuffle Order" },
-                      { key: "showClock", label: "Clock" },
-                      { key: "showWeather", label: "Weather" },
-                      { key: "showNextEvent", label: "Next Event" },
+                      { key: "shuffle", label: t("screensaver.toggleShuffle") },
+                      { key: "showClock", label: t("screensaver.toggleClock") },
+                      { key: "showWeather", label: t("screensaver.toggleWeather") },
+                      {
+                        key: "showNextEvent",
+                        label: t("screensaver.toggleNextEvent"),
+                      },
                     ] as const
                   ).map((toggle) => {
                     const active = Boolean(draftConfig[toggle.key]);
@@ -1169,10 +1198,12 @@ export function ScreensaverView({
                   <ImageIcon className="w-4 h-4 text-starlight shrink-0" />
                   <span>
                     <strong className="text-cosmos-text">
-                      {warmedCount > 0 ? warmedCount : photos.length} of{" "}
-                      {photos.length} photos
+                      {t("screensaver.photosReadyPrefix", {
+                        ready: warmedCount > 0 ? warmedCount : photos.length,
+                        total: photos.length,
+                      })}
                     </strong>{" "}
-                    ready for your slideshow. Added new pictures to your album recently?
+                    {t("screensaver.photosReadySuffix")}
                   </span>
                 </div>
                 <button
@@ -1186,7 +1217,7 @@ export function ScreensaverView({
                       isSyncing ? "animate-spin" : ""
                     }`}
                   />
-                  <span>Refresh Album Photos</span>
+                  <span>{t("screensaver.refreshAlbumPhotos")}</span>
                 </button>
               </div>
 
@@ -1214,7 +1245,7 @@ export function ScreensaverView({
                   onClick={() => setIsSettingsOpen(false)}
                   className="min-h-[48px] px-5 py-2.5 rounded-xl bg-cosmos-surface hover:bg-cosmos-cardHover border border-cosmos-border text-cosmos-text text-sm font-bold transition cursor-pointer"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
@@ -1224,12 +1255,12 @@ export function ScreensaverView({
                   {isSaving ? (
                     <>
                       <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Loading Photos...</span>
+                      <span>{t("screensaver.loadingPhotos")}</span>
                     </>
                   ) : (
                     <>
                       <Check className="w-4 h-4" />
-                      <span>Save & Show Photos</span>
+                      <span>{t("screensaver.saveAndShowPhotos")}</span>
                     </>
                   )}
                 </button>

@@ -17,8 +17,9 @@ import {
 } from "lucide-react";
 import { Inhabitant } from "./inhabitants-modal";
 import { parseIcsCalendar, ParsedIcsCalendar } from "@/lib/ics";
-import { getRecurrenceLabel } from "@/lib/recurrence";
+import { rruleToFrequency } from "@/lib/recurrence";
 import { adaptMemberColor, useActiveTheme } from "@/lib/theme";
+import { useTranslation } from "@/lib/i18n";
 
 export interface ImportCalendarModalProps {
   isOpen: boolean;
@@ -40,6 +41,7 @@ export function ImportCalendarModal({
   onImportComplete,
 }: ImportCalendarModalProps) {
   // All React hooks declared unconditionally at top
+  const { t } = useTranslation();
   const activeTheme = useActiveTheme();
   const [tab, setTab] = useState<"file" | "paste">("file");
   const [icsText, setIcsText] = useState("");
@@ -97,9 +99,7 @@ export function ImportCalendarModal({
     try {
       const parsed = parseIcsCalendar(rawText);
       if (!parsed.events || parsed.events.length === 0) {
-        setParseError(
-          "No events found in this .ics file. Please ensure it contains valid VEVENT records."
-        );
+        setParseError(t("importModal.noEventsError"));
         setParsedCalendar(null);
         return;
       }
@@ -108,7 +108,7 @@ export function ImportCalendarModal({
         setFileName(sourceName);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to parse .ics file";
+      const msg = err instanceof Error ? err.message : t("importModal.parseError");
       setParseError(msg);
       setParsedCalendar(null);
     }
@@ -154,7 +154,7 @@ export function ImportCalendarModal({
   const handlePasteChange = (val: string) => {
     setIcsText(val);
     if (val.includes("BEGIN:VCALENDAR")) {
-      handleParseContent(val, "Pasted iCalendar Content");
+      handleParseContent(val, t("importModal.pastedContentSource"));
     } else {
       setParsedCalendar(null);
     }
@@ -179,7 +179,7 @@ export function ImportCalendarModal({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to import events");
+        throw new Error(data.error || t("importModal.importError"));
       }
 
       setImportResult({
@@ -192,7 +192,7 @@ export function ImportCalendarModal({
         onImportComplete();
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Error executing import";
+      const msg = err instanceof Error ? err.message : t("importModal.executeError");
       setParseError(msg);
     } finally {
       setIsImporting(false);
@@ -203,6 +203,24 @@ export function ImportCalendarModal({
   if (!isOpen) return null;
 
   const eventCount = parsedCalendar?.events?.length || 0;
+
+  const formatLocalizedRecurrence = (rrule?: string | null) => {
+    const freq = rruleToFrequency(rrule);
+    switch (freq) {
+      case "daily":
+        return t("recurrence.repeatsDaily");
+      case "weekday":
+        return t("recurrence.repeatsWeekday");
+      case "weekly":
+        return t("recurrence.repeatsWeekly");
+      case "biweekly":
+        return t("recurrence.repeatsBiweekly");
+      case "monthly":
+        return t("recurrence.repeatsMonthly");
+      default:
+        return t("recurrence.none");
+    }
+  };
 
   return (
     <div
@@ -223,20 +241,20 @@ export function ImportCalendarModal({
                 id="import-modal-title"
                 className="text-base sm:text-lg font-bold text-cosmos-text leading-tight"
               >
-                Import .ics Calendar
+                {t("importModal.title")}
               </h2>
               <p className="text-xs text-cosmos-muted">
-                Import events into{" "}
+                {t("importModal.subtitlePrefix")}{" "}
                 <span className="text-starlight font-semibold">
                   {galaxyName}
                 </span>{" "}
-                from Google, Apple, or Outlook
+                {t("importModal.subtitleSuffix")}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            aria-label="Close import calendar modal"
+            aria-label={t("importModal.closeAria")}
             className="p-2.5 rounded-xl text-cosmos-muted hover:text-cosmos-text hover:bg-cosmos-card transition min-w-[48px] min-h-[48px] flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -253,22 +271,26 @@ export function ImportCalendarModal({
               </div>
               <div className="space-y-1">
                 <h3 className="text-xl font-bold text-cosmos-text">
-                  Import Successful!
+                  {t("importModal.successTitle")}
                 </h3>
                 <p className="text-sm text-cosmos-muted max-w-md">
-                  Successfully added{" "}
-                  <span className="text-starlight font-bold">
-                    {importResult.importedCount}
-                  </span>{" "}
-                  event{importResult.importedCount === 1 ? "" : "s"} to{" "}
-                  <span className="text-cosmos-text font-medium">
-                    {galaxyName}
-                  </span>
-                  .
+                  {t("importModal.successBody", {
+                    count: importResult.importedCount,
+                    eventWord:
+                      importResult.importedCount === 1
+                        ? t("exportModal.eventSingular")
+                        : t("exportModal.eventPlural"),
+                    galaxy: galaxyName,
+                  })}
                   {importResult.skippedCount > 0 && (
                     <span className="block mt-1 text-xs text-amber-400/90">
-                      ({importResult.skippedCount} duplicate event
-                      {importResult.skippedCount === 1 ? "" : "s"} skipped)
+                      {t("importModal.duplicatesSkipped", {
+                        count: importResult.skippedCount,
+                        eventWord:
+                          importResult.skippedCount === 1
+                            ? t("exportModal.eventSingular")
+                            : t("exportModal.eventPlural"),
+                      })}
                     </span>
                   )}
                 </p>
@@ -284,13 +306,13 @@ export function ImportCalendarModal({
                   }}
                   className="px-4 py-3 rounded-xl border border-cosmos-border bg-cosmos-card hover:bg-cosmos-cardHover text-sm font-semibold text-cosmos-text transition min-h-[48px] cursor-pointer"
                 >
-                  Import Another File
+                  {t("importModal.importAnother")}
                 </button>
                 <button
                   onClick={onClose}
                   className="px-6 py-3 rounded-xl theme-focus-pill text-sm font-bold transition min-h-[48px] shadow-lg cursor-pointer"
                 >
-                  Done
+                  {t("common.done")}
                 </button>
               </div>
             </div>
@@ -309,7 +331,7 @@ export function ImportCalendarModal({
                   }`}
                 >
                   <Upload className="w-4 h-4" />
-                  <span>Upload .ics File</span>
+                  <span>{t("importModal.tabUploadFile")}</span>
                 </button>
                 <button
                   type="button"
@@ -321,7 +343,7 @@ export function ImportCalendarModal({
                   }`}
                 >
                   <FileText className="w-4 h-4" />
-                  <span>Paste .ics Text</span>
+                  <span>{t("importModal.tabPasteText")}</span>
                 </button>
               </div>
 
@@ -334,7 +356,7 @@ export function ImportCalendarModal({
                     accept=".ics,text/calendar"
                     onChange={handleFileChange}
                     className="hidden"
-                    aria-label="Upload .ics calendar file"
+                    aria-label={t("importModal.uploadAria")}
                   />
 
                   <div
@@ -356,11 +378,11 @@ export function ImportCalendarModal({
                         {fileName ? (
                           <span className="text-starlight font-bold">{fileName}</span>
                         ) : (
-                          "Click to browse or drag & drop .ics file"
+                          t("importModal.dropzonePrompt")
                         )}
                       </p>
                       <p className="text-xs text-cosmos-muted mt-1">
-                        Exported from Google Calendar, Apple Calendar, or Outlook
+                        {t("importModal.dropzoneSubtext")}
                       </p>
                     </div>
                     <button
@@ -371,7 +393,7 @@ export function ImportCalendarModal({
                       }}
                       className="mt-1 px-4 py-2 rounded-xl text-xs font-bold bg-cosmos-card hover:bg-cosmos-cardHover border border-cosmos-border text-cosmos-text transition min-h-[44px] flex items-center justify-center cursor-pointer"
                     >
-                      Select File
+                      {t("importModal.selectFile")}
                     </button>
                   </div>
                 </div>
@@ -384,7 +406,7 @@ export function ImportCalendarModal({
                     htmlFor="ics-paste-area"
                     className="block text-xs font-semibold text-cosmos-muted uppercase tracking-wider"
                   >
-                    Raw iCalendar Content (.ics)
+                    {t("importModal.rawIcsLabel")}
                   </label>
                   <textarea
                     id="ics-paste-area"
@@ -397,11 +419,11 @@ export function ImportCalendarModal({
                     <button
                       type="button"
                       onClick={() =>
-                        handleParseContent(icsText, "Pasted Content")
+                        handleParseContent(icsText, t("importModal.pastedShortSource"))
                       }
                       className="px-4 py-2 rounded-xl text-xs font-bold theme-focus-pill transition min-h-[44px] cursor-pointer"
                     >
-                      Parse Calendar
+                      {t("importModal.parseCalendar")}
                     </button>
                   )}
                 </div>
@@ -423,15 +445,22 @@ export function ImportCalendarModal({
                     <div className="flex items-center gap-2.5">
                       <Sparkles className="w-4 h-4 text-starlight" />
                       <span className="text-xs sm:text-sm font-bold text-cosmos-text">
-                        Ready to import {eventCount} event
-                        {eventCount === 1 ? "" : "s"}
+                        {t("importModal.readyToImport", {
+                          count: eventCount,
+                          eventWord:
+                            eventCount === 1
+                              ? t("exportModal.eventSingular")
+                              : t("exportModal.eventPlural"),
+                        })}
                         {parsedCalendar.calendarName
-                          ? ` from "${parsedCalendar.calendarName}"`
+                          ? t("importModal.fromCalendarName", {
+                              name: parsedCalendar.calendarName,
+                            })
                           : ""}
                       </span>
                     </div>
                     <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-starlight/20 text-starlight border border-starlight/30">
-                      RFC 5545 Verified
+                      {t("importModal.rfcVerified")}
                     </span>
                   </div>
 
@@ -445,7 +474,7 @@ export function ImportCalendarModal({
                           className="text-xs font-semibold text-cosmos-muted flex items-center gap-1.5"
                         >
                           <Users className="w-3.5 h-3.5 text-starlight" />
-                          <span>Assign to Family Member</span>
+                          <span>{t("importModal.assignToMember")}</span>
                         </label>
                         <span
                           className="text-[11px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1.5 transition-colors"
@@ -461,8 +490,9 @@ export function ImportCalendarModal({
                           />
                           <span>
                             {selectedMemberId === "all"
-                              ? "Everyone"
-                              : inhabitants.find((i) => i.id === selectedMemberId)?.displayName || "Member"}
+                              ? t("common.everyone")
+                              : inhabitants.find((i) => i.id === selectedMemberId)?.displayName ||
+                                t("importModal.memberFallback")}
                           </span>
                         </span>
                       </div>
@@ -486,7 +516,7 @@ export function ImportCalendarModal({
                             value="all"
                             className="bg-cosmos-card text-cosmos-text py-1"
                           >
-                            🌟 Whole Family / Shared (No single owner)
+                            {t("importModal.wholeFamilyOption")}
                           </option>
                           {inhabitants.map((inh) => {
                             const adaptedColor = adaptMemberColor(inh.color, activeTheme);
@@ -519,10 +549,10 @@ export function ImportCalendarModal({
                         />
                         <div className="text-xs">
                           <span className="font-semibold text-cosmos-text block">
-                            Skip duplicates
+                            {t("importModal.skipDuplicates")}
                           </span>
                           <span className="text-cosmos-muted block text-[11px]">
-                            Omit events that already exist
+                            {t("importModal.skipDuplicatesDesc")}
                           </span>
                         </div>
                       </label>
@@ -532,7 +562,10 @@ export function ImportCalendarModal({
                   {/* Event Preview List */}
                   <div className="space-y-1.5">
                     <span className="text-xs font-semibold text-cosmos-muted uppercase tracking-wider block">
-                      Events Preview ({Math.min(eventCount, 5)} of {eventCount})
+                      {t("importModal.eventsPreview", {
+                        shown: Math.min(eventCount, 5),
+                        total: eventCount,
+                      })}
                     </span>
                     <div className="max-h-48 overflow-y-auto space-y-2 rounded-xl bg-cosmos-surface/40 p-2 border border-cosmos-border">
                       {parsedCalendar.events.slice(0, 5).map((evt, idx) => (
@@ -547,7 +580,7 @@ export function ImportCalendarModal({
                             {evt.rrule && (
                               <span className="text-[10px] flex items-center gap-1 text-starlight font-medium">
                                 <Repeat className="w-3 h-3" />
-                                {getRecurrenceLabel(evt.rrule)}
+                                {formatLocalizedRecurrence(evt.rrule)}
                               </span>
                             )}
                           </div>
@@ -555,7 +588,7 @@ export function ImportCalendarModal({
                             <span className="flex items-center gap-1">
                               <Clock className="w-3 h-3 text-starlight" />
                               {evt.isAllDay
-                                ? `${evt.startTime.slice(0, 10)} (All Day)`
+                                ? `${evt.startTime.slice(0, 10)} (${t("common.allDay")})`
                                 : `${evt.startTime.replace("T", " ")}`}
                             </span>
                             {evt.location && (
@@ -569,7 +602,7 @@ export function ImportCalendarModal({
                       ))}
                       {eventCount > 5 && (
                         <div className="text-center py-1 text-[11px] text-cosmos-muted font-medium">
-                          +{eventCount - 5} more events in this calendar
+                          {t("importModal.moreEvents", { count: eventCount - 5 })}
                         </div>
                       )}
                     </div>
@@ -588,7 +621,7 @@ export function ImportCalendarModal({
               onClick={onClose}
               className="px-4 py-2.5 rounded-xl border border-cosmos-border bg-cosmos-card hover:bg-cosmos-cardHover text-xs sm:text-sm font-semibold text-cosmos-text transition min-h-[48px] cursor-pointer"
             >
-              Cancel
+              {t("common.cancel")}
             </button>
             <button
               type="button"
@@ -603,13 +636,15 @@ export function ImportCalendarModal({
               {isImporting ? (
                 <>
                   <div className="w-4 h-4 border-2 border-current/30 border-t-current rounded-full animate-spin" />
-                  <span>Importing...</span>
+                  <span>{t("importModal.importing")}</span>
                 </>
               ) : (
                 <>
                   <Upload className="w-4 h-4" />
                   <span>
-                    Import {eventCount > 0 ? `${eventCount} Events` : "Events"}
+                    {eventCount > 0
+                      ? t("importModal.importCountEvents", { count: eventCount })
+                      : t("importModal.importEvents")}
                   </span>
                 </>
               )}

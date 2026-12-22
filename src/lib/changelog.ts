@@ -11,10 +11,26 @@ export interface ChangelogItem {
 
 export const CHANGELOG_HISTORY: ChangelogItem[] = [
   {
+    version: "v0.10.3",
+    releaseDate: "December 2026",
+    title: "English & Español Per-Device Localization",
+    badge: "Latest Release 🌐",
+    highlights: [
+      {
+        category: "New",
+        text: "Seamless EN / ES Language Switcher: Toggle instantly between English and Español right from the header utility bar or landing page—saved per device so bilingual households can view the same shared Galaxy in their preferred language.",
+      },
+      {
+        category: "Improvement",
+        text: "Full-App & Date Localization: Calendar grids, weekday/month headers, ambient clocks, chores, weekly meals, shared lists, photo screensaver, and all modals adapt cleanly with localized date-fns formatting.",
+      },
+    ],
+  },
+  {
     version: "v0.10.2",
     releaseDate: "December 2026",
     title: "North Pole All-Out Christmas Spirit Theme",
-    badge: "Latest Release 🎅",
+    badge: "Previous",
     highlights: [
       {
         category: "Delight",
